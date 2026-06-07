@@ -28,7 +28,7 @@ const AdminDashboard = ({ activeTab }) => {
   const [newTicket, setNewTicket] = useState({ customerName: '', customerId: '', issueType: 'Technical', description: '', priority: 'Medium', assignedTo: '' });
   const [commsSubTab, setCommsSubTab] = useState('logs');
   const [commLogModalOpen, setCommLogModalOpen] = useState(false);
-  const [newCommLog, setNewCommLog] = useState({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Admin Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '' });
+  const [newCommLog, setNewCommLog] = useState({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Admin Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '', sendActualEmail: false });
 
   // Stats summaries
   const [salesReport, setSalesReport] = useState({ leadSources: [], conversionStages: [], revenue: {} });
@@ -46,10 +46,18 @@ const AdminDashboard = ({ activeTab }) => {
   const [newOrg, setNewOrg] = useState({ name: '', industry: '', website: '', size: '', gstNumber: '', address: '', city: '', state: '', country: '', contractValue: '', invoiceNumber: '', gstAmount: '', dueDate: '', paymentStatus: 'Pending' });
 
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [newTemplate, setNewTemplate] = useState({ name: '', subject: '', body: '' });
+  const [newTemplate, setNewTemplate] = useState({ name: '', subject: '', body: '', layout: 'professional' });
 
   const [campaignModalOpen, setCampaignModalOpen] = useState(false);
   const [newCampaign, setNewCampaign] = useState({ campaignName: '', templateId: '', filterType: 'leadStatus', filterValue: 'Interested' });
+
+  // Invoice modal state
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [invoiceData, setInvoiceData] = useState(null);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+
+  // Reports sub-tab state
+  const [reportSubTab, setReportSubTab] = useState('overview');
 
   // Modals for editing details
   const [assignLeadId, setAssignLeadId] = useState(null);
@@ -441,7 +449,7 @@ const AdminDashboard = ({ activeTab }) => {
       if (json.success) {
         addToast('Template template created!', 'success');
         setTemplateModalOpen(false);
-        setNewTemplate({ name: '', subject: '', body: '' });
+        setNewTemplate({ name: '', subject: '', body: '', layout: 'professional' });
         loadAdminData();
       }
     } catch (err) {
@@ -518,7 +526,8 @@ const AdminDashboard = ({ activeTab }) => {
         recipientEmail: newCommLog.recipientEmail,
         recipientPhone: newCommLog.recipientPhone,
         leadId: newCommLog.targetType === 'lead' ? newCommLog.leadId || null : null,
-        customerId: newCommLog.targetType === 'customer' ? newCommLog.customerId || null : null
+        customerId: newCommLog.targetType === 'customer' ? newCommLog.customerId || null : null,
+        sendActualEmail: newCommLog.sendActualEmail
       };
 
       const res = await fetch('/api/comms/logs', {
@@ -533,7 +542,7 @@ const AdminDashboard = ({ activeTab }) => {
       if (json.success) {
         addToast('Interaction logged successfully!', 'success');
         setCommLogModalOpen(false);
-        setNewCommLog({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Admin Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '' });
+        setNewCommLog({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Admin Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '', sendActualEmail: false });
         loadAdminData();
       } else {
         addToast(json.message || 'Failed to log interaction', 'error');
@@ -642,6 +651,202 @@ const AdminDashboard = ({ activeTab }) => {
     }
   };
 
+
+  const getTemplatePreviewHtml = () => {
+    const year = new Date().getFullYear();
+    const mockData = {
+      name: 'John Doe',
+      email: 'john.doe@example.com',
+      program: 'Full Stack Web Development',
+      batch: 'Batch-A-FSWD',
+      totalFees: 45000,
+      amountPaid: 20000,
+      pendingAmount: 25000,
+      senderName: user ? user.name : 'System Admin'
+    };
+
+    const interpolate = (text) => {
+      if (!text) return '';
+      return text
+        .replace(/{{name}}/g, mockData.name)
+        .replace(/{{student_name}}/g, mockData.name)
+        .replace(/{{email}}/g, mockData.email)
+        .replace(/{{student_email}}/g, mockData.email)
+        .replace(/{{program}}/g, mockData.program)
+        .replace(/{{batch}}/g, mockData.batch)
+        .replace(/{{total_fees}}/g, `₹${mockData.totalFees.toLocaleString()}`)
+        .replace(/{{amount_paid}}/g, `₹${mockData.amountPaid.toLocaleString()}`)
+        .replace(/{{pending_amount}}/g, `₹${mockData.pendingAmount.toLocaleString()}`)
+        .replace(/{{sender_name}}/g, mockData.senderName);
+    };
+
+    const subject = interpolate(newTemplate.subject) || '(No Subject Line)';
+    const body = interpolate(newTemplate.body) || '(Start typing your body to see preview...)';
+
+    const content = (body.includes('<p>') || body.includes('</div>') || body.includes('<br'))
+      ? body
+      : body.split('\n').map((line) => `<p style="margin:0 0 14px 0;line-height:1.7;">${line || '&nbsp;'}</p>`).join('');
+
+    // ── 1. PLAIN ────────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'plain') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:30px 20px;background:#f9fafb;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <div style="max-width:580px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:4px;padding:36px;">
+    <div style="border-bottom:2px solid #111827;padding-bottom:14px;margin-bottom:24px;">
+      <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#6b7280;">EdMentor Career Programs</p>
+      <h1 style="margin:6px 0 0;font-size:18px;font-weight:700;color:#111827;line-height:1.3;">${subject}</h1>
+    </div>
+    <div style="font-size:14px;color:#374151;line-height:1.7;">${content}</div>
+    <div style="margin-top:28px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:10px;color:#9ca3af;">
+      <p style="margin:0;">&copy; ${year} EdMentor Inc. &nbsp;&middot;&nbsp; All rights reserved.</p>
+    </div>
+  </div>
+</body></html>`;
+    }
+
+    // ── 2. PROFESSIONAL ─────────────────────────────────────────────────────
+    if (newTemplate.layout === 'professional') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 50%,#0ea5e9 100%);border-radius:12px 12px 0 0;padding:28px 32px 24px;">
+    <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.6);">EdMentor</p>
+    <h1 style="margin:5px 0 0;font-size:24px;font-weight:800;color:#fff;letter-spacing:-0.5px;">Career Hub &nbsp;🎓</h1>
+  </td></tr>
+  <tr><td style="background:#1e3a8a;padding:11px 32px;">
+    <p style="margin:0;font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);">Subject: ${subject}</p>
+  </td></tr>
+  <tr><td style="background:#fff;padding:32px;font-size:14px;color:#334155;line-height:1.7;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">${content}</td></tr>
+  <tr><td style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #2563eb;border-radius:0 0 12px 12px;padding:18px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#64748b;">Sent via <strong>EdMentor Career Programs</strong></p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#94a3b8;">&copy; ${year} EdMentor Inc.</p></td>
+    </tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 3. ACADEMIC ─────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'academic') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#1c1917;font-family:Georgia,'Times New Roman',serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#1c1917;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="height:5px;background:linear-gradient(90deg,#b45309,#f59e0b,#fcd34d,#f59e0b,#b45309);border-radius:8px 8px 0 0;"></td></tr>
+  <tr><td style="background:#1c1917;padding:26px 32px 22px;text-align:center;border-left:1px solid #44403c;border-right:1px solid #44403c;">
+    <p style="margin:0;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#a8a29e;font-family:sans-serif;font-weight:600;">Official Academic Communication</p>
+    <h1 style="margin:8px 0 0;font-size:26px;font-weight:700;color:#fbbf24;letter-spacing:1px;font-family:Georgia,serif;">EDMENTOR ACADEMY</h1>
+    <div style="width:50px;height:2px;background:#f59e0b;margin:12px auto 0;"></div>
+  </td></tr>
+  <tr><td style="background:#292524;padding:14px 32px;border-left:1px solid #44403c;border-right:1px solid #44403c;border-bottom:1px solid #44403c;">
+    <p style="margin:0;font-size:12px;color:#d6d3d1;font-family:sans-serif;">Re: <em style="color:#fcd34d;">${subject}</em></p>
+  </td></tr>
+  <tr><td style="background:#fafaf9;padding:32px;font-size:14px;color:#292524;line-height:1.8;border-left:1px solid #e7e5e4;border-right:1px solid #e7e5e4;">${content}</td></tr>
+  <tr><td style="height:3px;background:linear-gradient(90deg,#b45309,#f59e0b,#fcd34d,#f59e0b,#b45309);"></td></tr>
+  <tr><td style="background:#f5f5f4;padding:16px 32px;border:1px solid #e7e5e4;border-top:none;border-radius:0 0 8px 8px;text-align:center;">
+    <p style="margin:0;font-size:10px;color:#78716c;font-style:italic;">Formal academic notification &mdash; please do not reply directly.</p>
+    <p style="margin:5px 0 0;font-size:10px;color:#a8a29e;">&copy; ${year} EdMentor Academy &nbsp;&middot;&nbsp; All rights reserved.</p>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 4. MODERN ───────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'modern') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#f5f3ff;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ff;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 40%,#a855f7 80%,#ec4899 100%);border-radius:16px 16px 0 0;padding:32px 32px 0;">
+    <span style="display:inline-block;background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);">EdMentor</span>
+    <h1 style="margin:12px 0 0;font-size:26px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1.2;padding-bottom:20px;">${subject}</h1>
+  </td></tr>
+  <tr><td style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 40%,#a855f7 80%,#ec4899 100%);line-height:0;padding:0;">
+    <svg viewBox="0 0 560 36" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;"><path d="M0,0 Q280,36 560,0 L560,36 L0,36 Z" fill="#ffffff"/></svg>
+  </td></tr>
+  <tr><td style="background:#fff;padding:28px 32px 32px;font-size:14px;color:#1e1b4b;line-height:1.8;">${content}</td></tr>
+  <tr><td style="background:#fff;padding:0 32px 28px;">
+    <div style="height:1px;background:linear-gradient(90deg,transparent,#e0e7ff,transparent);margin-bottom:18px;"></div>
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#6d28d9;font-weight:600;">EdMentor Career Programs</p><p style="margin:2px 0 0;font-size:10px;color:#a0aec0;">&copy; ${year} EdMentor Inc.</p></td>
+      <td align="right"><span style="display:inline-block;width:28px;height:28px;background:linear-gradient(135deg,#4f46e5,#a855f7);border-radius:50%;text-align:center;line-height:28px;font-size:14px;">🚀</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="height:5px;background:linear-gradient(90deg,#4f46e5,#7c3aed,#a855f7,#ec4899);border-radius:0 0 16px 16px;"></td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 5. DARK LUXURY ──────────────────────────────────────────────────────
+    if (newTemplate.layout === 'dark') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#09090b;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#09090b;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="height:3px;background:linear-gradient(90deg,#06b6d4,#3b82f6,#06b6d4);border-radius:3px 3px 0 0;"></td></tr>
+  <tr><td style="background:#18181b;padding:28px 32px;border-left:1px solid #27272a;border-right:1px solid #27272a;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td>
+        <p style="margin:0;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#06b6d4;">EdMentor Career Programs</p>
+        <h1 style="margin:7px 0 0;font-size:22px;font-weight:700;color:#f4f4f5;letter-spacing:-0.3px;line-height:1.3;">${subject}</h1>
+      </td>
+      <td align="right" style="vertical-align:top;">
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:8px;text-align:center;line-height:36px;font-size:18px;">✦</div>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:#27272a;height:1px;"></td></tr>
+  <tr><td style="background:#1c1c1e;padding:32px;font-size:14px;color:#d4d4d8;line-height:1.8;border-left:1px solid #27272a;border-right:1px solid #27272a;">${content}</td></tr>
+  <tr><td style="background:#18181b;padding:18px 32px;border:1px solid #27272a;border-top:none;border-radius:0 0 8px 8px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:10px;color:#52525b;">EdMentor program enrollment notification.</p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#06b6d4;font-weight:600;">&copy; ${year}</p></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="height:3px;background:linear-gradient(90deg,#06b6d4,#3b82f6,#06b6d4);border-radius:0 0 3px 3px;"></td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 6. WARM CORPORATE ───────────────────────────────────────────────────
+    if (newTemplate.layout === 'warm') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#fffbeb;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbeb;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#d97706 0%,#f59e0b 60%,#fbbf24 100%);border-radius:16px 16px 0 0;padding:28px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td>
+        <p style="margin:0;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(120,53,15,0.8);">EdMentor Career Programs</p>
+        <h1 style="margin:7px 0 0;font-size:24px;font-weight:800;color:#451a03;letter-spacing:-0.5px;">Career Hub</h1>
+      </td>
+      <td align="right"><span style="font-size:32px;">🌟</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:#92400e;padding:11px 32px;">
+    <p style="margin:0;font-size:12px;font-weight:600;color:#fef3c7;">Subject: ${subject}</p>
+  </td></tr>
+  <tr><td style="background:#fff;padding:32px;font-size:14px;color:#1c1917;line-height:1.8;border-left:1px solid #fed7aa;border-right:1px solid #fed7aa;">${content}</td></tr>
+  <tr><td style="background:#fef3c7;border:1px solid #fde68a;border-top:3px solid #f59e0b;border-radius:0 0 16px 16px;padding:18px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#92400e;">Sent via <strong>EdMentor</strong> career journey platform.</p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#b45309;">&copy; ${year}</p></td>
+    </tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // Fallback
+    return '';
+  };
 
   // Render sub sections inside dashboard based on activeTab
   return (
@@ -1427,6 +1632,7 @@ const AdminDashboard = ({ activeTab }) => {
                   <th className="p-4">Contract Billed</th>
                   <th className="p-4">Invoice Status</th>
                   <th className="p-4 text-right font-normal">Location</th>
+                  <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1453,6 +1659,22 @@ const AdminDashboard = ({ activeTab }) => {
                       </span>
                     </td>
                     <td className="p-4 text-right text-slate-500">{org.city}, {org.country}</td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={async () => {
+                          setInvoiceLoading(true);
+                          try {
+                            const r = await fetch(`/api/reports/invoice/org/${org.id}`, { headers: { Authorization: `Bearer ${user.token}` } });
+                            const j = await r.json();
+                            if (j.success) { setInvoiceData({ type: 'org', ...j.data }); setInvoiceModalOpen(true); }
+                          } catch(e) { addToast('Failed to load invoice', 'error'); }
+                          setInvoiceLoading(false);
+                        }}
+                        className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        View Invoice
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1619,7 +1841,12 @@ const AdminDashboard = ({ activeTab }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {templates.map((temp) => (
                   <div key={temp.id} className="bg-slate-50 p-4 border border-slate-200 rounded-lg flex flex-col gap-1 shadow-sm">
-                    <span className="font-bold text-slate-800 text-xs">{temp.name}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800 text-xs">{temp.name}</span>
+                      <span className="px-2 py-0.5 rounded text-[8px] font-bold uppercase bg-blue-100 text-blue-700">
+                        {temp.layout || 'professional'}
+                      </span>
+                    </div>
                     <span className="text-[10px] text-slate-400 font-semibold mb-1">Subject: {temp.subject}</span>
                     <p className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-100 font-medium leading-relaxed whitespace-pre-wrap">{temp.body}</p>
                   </div>
@@ -1669,24 +1896,119 @@ const AdminDashboard = ({ activeTab }) => {
           {/* Template Modal */}
           {templateModalOpen && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <form onSubmit={handleCreateTemplate} className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
+              <form onSubmit={handleCreateTemplate} className="bg-white rounded-xl max-w-4xl w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="text-sm font-bold text-slate-800">Add Email Template</h3>
                   <button type="button" onClick={() => setTemplateModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Template Name</label>
-                  <input type="text" required value={newTemplate.name} onChange={(e) => setNewTemplate({...newTemplate, name: e.target.value})} className="form-input" placeholder="Welcome Email" />
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[500px]">
+                  {/* Left Column: Form Editor */}
+                  <div className="flex flex-col gap-3 overflow-y-auto pr-2 text-xs">
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Template Name *</label>
+                      <input type="text" required value={newTemplate.name} onChange={(e) => setNewTemplate({...newTemplate, name: e.target.value})} className="form-input" placeholder="Welcome Email" />
+                    </div>
+                    
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Layout Theme</label>
+                      <select value={newTemplate.layout} onChange={(e) => setNewTemplate({...newTemplate, layout: e.target.value})} className="form-select">
+                        <option value="professional">🔵 Professional Newsletter</option>
+                        <option value="academic">🟡 Academic Announcement</option>
+                        <option value="modern">🟣 Modern Gradient</option>
+                        <option value="dark">⚫ Dark Luxury</option>
+                        <option value="warm">🟠 Warm Corporate</option>
+                        <option value="plain">⬜ Plain Text</option>
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Email Subject Line *</label>
+                      <input id="template-subject" type="text" required value={newTemplate.subject} onChange={(e) => setNewTemplate({...newTemplate, subject: e.target.value})} className="form-input" placeholder="Welcome to EdMentor Career Programs!" />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Template Body (HTML/Text) *</label>
+                      <textarea id="template-body" required value={newTemplate.body} onChange={(e) => setNewTemplate({...newTemplate, body: e.target.value})} className="form-input font-mono" rows="8" placeholder="Hi {{name}},\n\nWelcome to EdMentor..." />
+                    </div>
+
+                    {/* Placeholder panel */}
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-600 text-[10px] uppercase tracking-wider">Clickable Dynamic Tags</label>
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {[
+                          { tag: '{{name}}', label: 'Student Name' },
+                          { tag: '{{email}}', label: 'Student Email' },
+                          { tag: '{{program}}', label: 'Program' },
+                          { tag: '{{batch}}', label: 'Batch' },
+                          { tag: '{{total_fees}}', label: 'Total Fees' },
+                          { tag: '{{amount_paid}}', label: 'Amount Paid' },
+                          { tag: '{{pending_amount}}', label: 'Pending Amount' },
+                          { tag: '{{sender_name}}', label: 'Sender Name' }
+                        ].map(item => (
+                          <button
+                            type="button"
+                            key={item.tag}
+                            onClick={() => {
+                              const textarea = document.getElementById('template-body');
+                              if (textarea) {
+                                const start = textarea.selectionStart;
+                                const end = textarea.selectionEnd;
+                                const text = textarea.value;
+                                const before = text.substring(0, start);
+                                const after = text.substring(end, text.length);
+                                const newBody = before + item.tag + after;
+                                setNewTemplate({ ...newTemplate, body: newBody });
+                                setTimeout(() => {
+                                  textarea.focus();
+                                  textarea.setSelectionRange(start + item.tag.length, start + item.tag.length);
+                                }, 50);
+                              } else {
+                                setNewTemplate({ ...newTemplate, body: newTemplate.body + item.tag });
+                              }
+                            }}
+                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Live Responsive Layout Preview */}
+                  <div className="border border-slate-250 rounded-xl overflow-hidden bg-slate-50 flex flex-col h-full shadow-inner">
+                    <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      <span>Live Layout Preview (Sandbox Mode)</span>
+                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold capitalize ${
+                        newTemplate.layout === 'professional' ? 'bg-blue-100 text-blue-700' :
+                        newTemplate.layout === 'academic' ? 'bg-amber-100 text-amber-700' :
+                        newTemplate.layout === 'modern' ? 'bg-purple-100 text-purple-700' :
+                        newTemplate.layout === 'dark' ? 'bg-zinc-800 text-cyan-400' :
+                        newTemplate.layout === 'warm' ? 'bg-orange-100 text-orange-700' :
+                        'bg-slate-200 text-slate-600'
+                      }`}>
+                        {newTemplate.layout === 'professional' ? '🔵 Professional' :
+                         newTemplate.layout === 'academic' ? '🟡 Academic' :
+                         newTemplate.layout === 'modern' ? '🟣 Modern' :
+                         newTemplate.layout === 'dark' ? '⚫ Dark Luxury' :
+                         newTemplate.layout === 'warm' ? '🟠 Warm Corporate' :
+                         '⬜ Plain Text'}
+                      </span>
+                    </div>
+                    <iframe
+                      title="Template Live Preview"
+                      srcDoc={getTemplatePreviewHtml()}
+                      className="w-full flex-1 border-0 bg-slate-50"
+                      sandbox="allow-same-origin"
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Email Subject Line</label>
-                  <input type="text" required value={newTemplate.subject} onChange={(e) => setNewTemplate({...newTemplate, subject: e.target.value})} className="form-input" placeholder="Welcome to EdMentor Career Programs!" />
+
+                <div className="flex justify-end gap-3 border-t border-slate-100 pt-3 mt-1 text-xs">
+                  <button type="button" onClick={() => setTemplateModalOpen(false)} className="px-4 py-2 border border-slate-250 hover:bg-slate-50 rounded-lg font-bold text-slate-700 cursor-pointer">Cancel</button>
+                  <button type="submit" className="btn-primary">Publish Template</button>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Template Body (HTML/Text)</label>
-                  <textarea required value={newTemplate.body} onChange={(e) => setNewTemplate({...newTemplate, body: e.target.value})} className="form-input font-mono" rows="6" placeholder="Hi {{name}},\n\nWelcome to EdMentor..." />
-                </div>
-                <button type="submit" className="btn-primary mt-2">Publish Template</button>
               </form>
             </div>
           )}
@@ -1796,6 +2118,175 @@ const AdminDashboard = ({ activeTab }) => {
             </div>
           )}
 
+          {/* Invoice Modal dialog */}
+          {invoiceModalOpen && invoiceData && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
+              <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-100 my-8">
+                {/* Modal toolbar */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{invoiceData.type === 'student' ? '🎓' : '🏢'}</span>
+                    <div>
+                      <p className="font-black text-slate-800 text-sm">{invoiceData.invoiceNumber}</p>
+                      <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{invoiceData.type === 'student' ? 'Student Fee Receipt' : 'B2B Contract Invoice'}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        const printContent = document.getElementById('invoice-print-area').innerHTML;
+                        const w = window.open('', '_blank');
+                        w.document.write(`<html><head><title>${invoiceData.invoiceNumber}</title><style>body{font-family:sans-serif;color:#111;padding:20px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border:1px solid #e5e7eb}th{background:#f8fafc;font-weight:600}@media print{.no-print{display:none}}</style></head><body>${printContent}</body></html>`);
+                        w.document.close();
+                        w.print();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                    >🖨 Print / PDF</button>
+                    <button onClick={() => { setInvoiceModalOpen(false); setInvoiceData(null); }} className="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none cursor-pointer">✕</button>
+                  </div>
+                </div>
+
+                {/* Invoice Body */}
+                <div id="invoice-print-area" className="p-8 text-xs text-slate-700">
+                  {/* Header */}
+                  <div className="flex items-start justify-between mb-8">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white text-sm font-black">E</div>
+                        <span className="font-black text-slate-900 text-lg">EdMentor</span>
+                      </div>
+                      <p className="text-slate-400">Career Programs & Institutional Training</p>
+                      <p className="text-slate-400 mt-0.5">support@edmentor.in · edmentor.in</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-black text-slate-300 uppercase tracking-wider">INVOICE</p>
+                      <p className="font-bold text-slate-800 mt-1">{invoiceData.invoiceNumber}</p>
+                      <p className="text-slate-400 mt-0.5">Date: {invoiceData.invoiceDate}</p>
+                      {invoiceData.dueDate && invoiceData.dueDate !== 'N/A' && (
+                        <p className="text-amber-600 font-bold mt-0.5">Due: {invoiceData.dueDate}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bill To */}
+                  <div className="bg-slate-50 rounded-xl p-4 mb-6">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">BILL TO</p>
+                    {invoiceData.type === 'student' ? (
+                      <div>
+                        <p className="font-black text-slate-900 text-sm">{invoiceData.student?.name}</p>
+                        <p className="text-slate-500 mt-0.5">{invoiceData.student?.email} · {invoiceData.student?.phone || 'No phone'}</p>
+                        <p className="text-slate-500 mt-0.5">Program: <strong>{invoiceData.student?.programPurchased}</strong> · Batch: <strong>{invoiceData.student?.batch}</strong></p>
+                        <p className="text-slate-500 mt-0.5">Enrolled: {invoiceData.student?.enrollmentDate ? new Date(invoiceData.student.enrollmentDate).toLocaleDateString('en-IN') : '—'}</p>
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="font-black text-slate-900 text-sm">{invoiceData.org?.name}</p>
+                        <p className="text-slate-500 mt-0.5">{invoiceData.org?.industry} · {invoiceData.org?.city}, {invoiceData.org?.country}</p>
+                        <p className="text-slate-500 mt-0.5">GST: <strong>{invoiceData.org?.gstNumber || 'Not Provided'}</strong></p>
+                        {invoiceData.org?.website && <p className="text-blue-600 mt-0.5">{invoiceData.org.website}</p>}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Items Table */}
+                  {invoiceData.type === 'student' ? (
+                    <div>
+                      <table className="w-full border-collapse mb-4">
+                        <thead>
+                          <tr className="bg-slate-800 text-white">
+                            <th className="p-2.5 text-left font-semibold">Description</th>
+                            <th className="p-2.5 text-right font-semibold">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-slate-100">
+                            <td className="p-2.5">
+                              <p className="font-semibold text-slate-800">{invoiceData.student?.programPurchased} – Course Fees</p>
+                              <p className="text-slate-400 text-[10px] mt-0.5">Batch: {invoiceData.student?.batch}</p>
+                            </td>
+                            <td className="p-2.5 text-right font-bold text-slate-800">₹{(invoiceData.summary?.totalFees || 0).toLocaleString('en-IN')}</td>
+                          </tr>
+                        </tbody>
+                        <tfoot>
+                          <tr className="bg-slate-50">
+                            <td className="p-2.5 font-semibold">Amount Paid</td>
+                            <td className="p-2.5 text-right font-bold text-emerald-600">₹{(invoiceData.summary?.amountPaid || 0).toLocaleString('en-IN')}</td>
+                          </tr>
+                          <tr className="bg-amber-50">
+                            <td className="p-2.5 font-bold text-amber-800">Balance Due</td>
+                            <td className="p-2.5 text-right font-black text-amber-700 text-base">₹{(invoiceData.summary?.pendingAmount || 0).toLocaleString('en-IN')}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+
+                      {/* Payment History */}
+                      {(invoiceData.payments || []).length > 0 && (
+                        <div>
+                          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2 mt-4">PAYMENT HISTORY</p>
+                          <table className="w-full border-collapse">
+                            <thead>
+                              <tr className="bg-slate-100 text-slate-600">
+                                <th className="p-2 text-left font-semibold text-[10px]">Date</th>
+                                <th className="p-2 text-left font-semibold text-[10px]">Method</th>
+                                <th className="p-2 text-left font-semibold text-[10px]">Notes</th>
+                                <th className="p-2 text-right font-semibold text-[10px]">Amount</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {invoiceData.payments.map((p, i) => (
+                                <tr key={i} className="border-b border-slate-50">
+                                  <td className="p-2">{new Date(p.paymentDate).toLocaleDateString('en-IN')}</td>
+                                  <td className="p-2">{p.paymentMethod || '—'}</td>
+                                  <td className="p-2 text-slate-400">{p.notes || '—'}</td>
+                                  <td className="p-2 text-right font-bold text-emerald-600">₹{Number(p.amountPaid).toLocaleString('en-IN')}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <table className="w-full border-collapse mb-4">
+                      <thead>
+                        <tr className="bg-slate-800 text-white">
+                          <th className="p-2.5 text-left font-semibold">Description</th>
+                          <th className="p-2.5 text-right font-semibold">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-slate-100">
+                          <td className="p-2.5 font-semibold text-slate-800">Corporate Training Contract</td>
+                          <td className="p-2.5 text-right font-bold">₹{(invoiceData.summary?.contractValue || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                        <tr className="border-b border-slate-100 bg-slate-50">
+                          <td className="p-2.5 text-slate-500">GST Amount</td>
+                          <td className="p-2.5 text-right text-slate-500">₹{(invoiceData.summary?.gstAmount || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-indigo-50">
+                          <td className="p-2.5 font-black text-indigo-800">Total Payable (incl. GST)</td>
+                          <td className="p-2.5 text-right font-black text-indigo-700 text-base">₹{(invoiceData.summary?.totalWithGst || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  )}
+
+                  {/* Status Badge */}
+                  <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
+                    <p className="text-[9px] text-slate-300 uppercase tracking-wider">Thank you for choosing EdMentor Career Programs</p>
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      invoiceData.summary?.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
+                      invoiceData.summary?.paymentStatus === 'Partially Paid' ? 'bg-amber-100 text-amber-700' :
+                      'bg-red-100 text-red-700'
+                    }`}>{invoiceData.summary?.paymentStatus}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Manual Log Touchpoint Modal */}
           {commLogModalOpen && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1887,6 +2378,20 @@ const AdminDashboard = ({ activeTab }) => {
                     />
                   </div>
                 </div>
+                {newCommLog.channel === 'Email' && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <input
+                      type="checkbox"
+                      id="adminSendActualEmail"
+                      checked={newCommLog.sendActualEmail || false}
+                      onChange={(e) => setNewCommLog({...newCommLog, sendActualEmail: e.target.checked})}
+                      className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 border-slate-300 cursor-pointer"
+                    />
+                    <label htmlFor="adminSendActualEmail" className="font-semibold text-slate-700 cursor-pointer select-none">
+                      Send actual email via Resend
+                    </label>
+                  </div>
+                )}
                 <div className="flex flex-col gap-1">
                   <label className="font-semibold text-slate-700">Subject / Purpose</label>
                   <input
@@ -1919,63 +2424,305 @@ const AdminDashboard = ({ activeTab }) => {
       {/* ── 8. REPORTING & ANALYTICS PANELS ── */}
       {activeTab === 'reports' && (
         <div className="flex flex-col gap-6 animate-fade-in text-xs">
+          {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <h3 className="text-md font-bold text-slate-800">Operational Report Suite</h3>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Sales performance */}
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4">
-              <h4 className="font-bold text-slate-800 uppercase tracking-wider">Lead Source Performance</h4>
-              <div className="flex flex-col gap-3 mt-2">
-                {salesReport.leadSources.map((ls, i) => (
-                  <div key={i} className="flex flex-col gap-1">
-                    <div className="flex justify-between text-xs font-semibold text-slate-600">
-                      <span>{ls.source}</span>
-                      <span>{ls.count} leads</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className="bg-violet-600 h-full rounded-full" style={{ width: `${Math.min(100, (ls.count / 20) * 100)}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Pipeline conversion */}
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4">
-              <h4 className="font-bold text-slate-800 uppercase tracking-wider">Leads Pipeline Stage Funnel</h4>
-              <div className="flex flex-col gap-3 mt-2">
-                {salesReport.conversionStages.map((cs, i) => (
-                  <div key={i} className="flex flex-col gap-1">
-                    <div className="flex justify-between text-xs font-semibold text-slate-600">
-                      <span>{cs.status}</span>
-                      <span>{cs.count} leads</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className="bg-blue-600 h-full rounded-full" style={{ width: `${Math.min(100, (cs.count / 15) * 100)}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* B2B contributions */}
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4">
-              <h4 className="font-bold text-slate-800 uppercase tracking-wider">Corporate Contract Value Ledger</h4>
-              <div className="flex flex-col gap-3 mt-2 max-h-60 overflow-y-auto">
-                {businessReport.b2bContributions.map((cont, i) => (
-                  <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <div className="flex flex-col">
-                      <span className="font-bold text-slate-800">{cont.name}</span>
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">{cont.paymentStatus}</span>
-                    </div>
-                    <span className="font-bold text-slate-800">₹{(Number(cont.contractValue) || 0).toLocaleString()}</span>
-                  </div>
-                ))}
-              </div>
+            <h3 className="text-md font-bold text-slate-800">Analytics & Reports</h3>
+            <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+              {[['overview','Overview'],['sales','Sales'],['support','Support'],['financial','Financial'],['export','Export']].map(([k,l]) => (
+                <button key={k} onClick={() => setReportSubTab(k)}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+                    reportSubTab === k ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                  }`}>{l}</button>
+              ))}
             </div>
           </div>
+
+          {/* ── OVERVIEW ── */}
+          {reportSubTab === 'overview' && (
+            <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: 'Total Revenue Collected', value: `₹${(businessReport.totalCollected || 0).toLocaleString('en-IN')}`, color: 'from-blue-500 to-blue-600', icon: '💰' },
+                  { label: 'Pending Fees', value: `₹${(businessReport.totalPending || 0).toLocaleString('en-IN')}`, color: 'from-amber-500 to-orange-500', icon: '⏳' },
+                  { label: 'Active Students', value: businessReport.activeStudents || 0, color: 'from-emerald-500 to-teal-500', icon: '🎓' },
+                  { label: 'Total Leads', value: salesReport.totalLeads || 0, color: 'from-violet-500 to-purple-600', icon: '🎯' },
+                  { label: 'Leads Converted', value: salesReport.convertedLeads || 0, color: 'from-green-500 to-emerald-600', icon: '✅' },
+                  { label: 'Conversion Rate', value: `${salesReport.conversionRate || 0}%`, color: 'from-cyan-500 to-blue-500', icon: '📈' },
+                  { label: 'Open Tickets', value: supportReport.openTickets || 0, color: 'from-rose-500 to-red-600', icon: '🎫' },
+                  { label: 'B2B Contract Value', value: `₹${(businessReport.b2bTotal || 0).toLocaleString('en-IN')}`, color: 'from-indigo-500 to-violet-600', icon: '🏢' },
+                ].map((kpi, i) => (
+                  <div key={i} className="rounded-xl overflow-hidden shadow-sm border border-slate-100">
+                    <div className={`bg-gradient-to-br ${kpi.color} p-4 flex items-center justify-between`}>
+                      <span className="text-2xl">{kpi.icon}</span>
+                      <span className="text-white font-black text-xl leading-none">{kpi.value}</span>
+                    </div>
+                    <div className="bg-white px-3 py-2">
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{kpi.label}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Revenue by program bars */}
+              <div className="glass-panel p-5 rounded-xl">
+                <h4 className="font-bold text-slate-800 mb-4 uppercase tracking-wider text-[11px]">Revenue by Program</h4>
+                <div className="flex flex-col gap-3">
+                  {(businessReport.revenueByProgram || []).map((prog, i) => {
+                    const maxRev = Math.max(...(businessReport.revenueByProgram || []).map(p => p.revenue), 1);
+                    return (
+                      <div key={i} className="flex items-center gap-3">
+                        <span className="w-44 text-[10px] font-semibold text-slate-600 truncate shrink-0">{prog.programPurchased}</span>
+                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
+                          <div className="h-full rounded-md bg-gradient-to-r from-blue-500 to-indigo-600 transition-all"
+                            style={{ width: `${Math.round((prog.revenue / maxRev) * 100)}%` }} />
+                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">
+                            ₹{prog.revenue.toLocaleString('en-IN')} ({prog.enrollmentCount} students)
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── SALES ── */}
+          {reportSubTab === 'sales' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Lead Source Performance</h4>
+                <div className="flex flex-col gap-2.5">
+                  {(salesReport.leadSources || []).map((ls, i) => {
+                    const maxC = Math.max(...(salesReport.leadSources || []).map(s => s.count), 1);
+                    const colors = ['from-violet-500 to-purple-600','from-blue-500 to-indigo-600','from-cyan-500 to-blue-500','from-emerald-500 to-teal-600','from-amber-500 to-orange-500','from-rose-500 to-red-600'];
+                    return (
+                      <div key={i} className="flex items-center gap-3">
+                        <span className="w-24 text-[10px] font-semibold text-slate-600 truncate shrink-0">{ls.source}</span>
+                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
+                          <div className={`h-full rounded-md bg-gradient-to-r ${colors[i % colors.length]}`} style={{ width: `${Math.round((ls.count / maxC) * 100)}%` }} />
+                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">{ls.count} leads</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Pipeline Funnel</h4>
+                <div className="flex flex-col gap-2">
+                  {(salesReport.conversionStages || []).map((cs, i) => {
+                    const total = (salesReport.totalLeads || 1);
+                    const pct = Math.round((cs.count / total) * 100);
+                    const stageColors = { 'New': 'bg-slate-400', 'Contacted': 'bg-blue-500', 'Interested': 'bg-indigo-500', 'Negotiation': 'bg-violet-500', 'Converted': 'bg-emerald-500', 'Lost': 'bg-red-400' };
+                    return (
+                      <div key={i} className="flex items-center gap-3">
+                        <span className="w-24 text-[10px] font-semibold text-slate-600 shrink-0">{cs.status}</span>
+                        <div className="flex-1 bg-slate-100 h-4 rounded-sm overflow-hidden">
+                          <div className={`h-full ${stageColors[cs.status] || 'bg-slate-500'} transition-all`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 w-16 text-right">{cs.count} ({pct}%)</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-4 lg:col-span-2">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Monthly Lead Intake (Last 6 Months)</h4>
+                <div className="flex items-end gap-3 h-24">
+                  {(salesReport.monthlyLeads || []).map((ml, i) => {
+                    const maxC = Math.max(...(salesReport.monthlyLeads || []).map(m => m.count), 1);
+                    const h = Math.round((ml.count / maxC) * 100);
+                    return (
+                      <div key={i} className="flex flex-col items-center gap-1 flex-1">
+                        <span className="text-[9px] font-bold text-blue-700">{ml.count}</span>
+                        <div className="w-full bg-gradient-to-t from-blue-600 to-indigo-500 rounded-t-sm" style={{ height: `${h}%`, minHeight: '4px' }} />
+                        <span className="text-[8px] text-slate-500 text-center leading-tight">{ml.month}</span>
+                      </div>
+                    );
+                  })}
+                  {(salesReport.monthlyLeads || []).length === 0 && <p className="text-slate-400 text-xs">No recent lead data.</p>}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── SUPPORT ── */}
+          {reportSubTab === 'support' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Ticket Categories</h4>
+                <div className="flex flex-col gap-2.5">
+                  {(supportReport.ticketCategories || []).map((cat, i) => {
+                    const maxC = Math.max(...(supportReport.ticketCategories || []).map(c => c.count), 1);
+                    return (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="w-20 text-[10px] font-semibold text-slate-600 truncate shrink-0">{cat.issueType}</span>
+                        <div className="flex-1 bg-slate-100 h-4 rounded overflow-hidden">
+                          <div className="h-full bg-gradient-to-r from-rose-500 to-red-600 rounded" style={{ width: `${Math.round((cat.count / maxC) * 100)}%` }} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 w-8 text-right">{cat.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-3">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Resolution Metrics</h4>
+                <div className="flex flex-col gap-3 mt-1">
+                  <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 text-center">
+                    <p className="text-3xl font-black text-blue-700">{supportReport.avgResolutionTime || 0}<span className="text-sm font-normal text-blue-500"> min</span></p>
+                    <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mt-1">Avg Resolution Time</p>
+                  </div>
+                  <div className="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center">
+                    <p className="text-3xl font-black text-amber-700">{supportReport.openTickets || 0}</p>
+                    <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider mt-1">Open Tickets</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-3">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Engineer Leaderboard</h4>
+                <div className="flex flex-col gap-2">
+                  {(supportReport.engineerPerformance || []).sort((a,b) => b.resolvedCount - a.resolvedCount).map((eng, i) => (
+                    <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-5 h-5 rounded-full text-center leading-5 text-[9px] font-black ${
+                          i === 0 ? 'bg-amber-400 text-white' : i === 1 ? 'bg-slate-300 text-slate-700' : 'bg-slate-100 text-slate-600'
+                        }`}>{i + 1}</span>
+                        <span className="font-semibold text-slate-700">{eng.name}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-black text-emerald-600">{eng.resolvedCount}</span>
+                        <span className="text-slate-400"> / {eng.assignedCount}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {(supportReport.engineerPerformance || []).length === 0 && <p className="text-slate-400">No support engineers found.</p>}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── FINANCIAL ── */}
+          {reportSubTab === 'financial' && (
+            <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                  { label: 'Total Billed', value: businessReport.totalBilled || 0, color: 'bg-slate-700', icon: '📋' },
+                  { label: 'Total Collected', value: businessReport.totalCollected || 0, color: 'bg-emerald-600', icon: '✅' },
+                  { label: 'Total Pending', value: businessReport.totalPending || 0, color: 'bg-amber-600', icon: '⚠️' },
+                ].map((s, i) => (
+                  <div key={i} className={`${s.color} text-white rounded-xl p-5 flex items-center justify-between`}>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">{s.label}</p>
+                      <p className="text-2xl font-black mt-1">₹{Number(s.value).toLocaleString('en-IN')}</p>
+                    </div>
+                    <span className="text-3xl opacity-50">{s.icon}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-4">Monthly Revenue Trend</h4>
+                <div className="flex items-end gap-2 h-28 border-b border-slate-200">
+                  {(businessReport.monthlyRevenue || []).map((m, i) => {
+                    const maxRev = Math.max(...(businessReport.monthlyRevenue || []).map(r => r.revenue), 1);
+                    const h = Math.round((m.revenue / maxRev) * 100);
+                    return (
+                      <div key={i} className="flex flex-col items-center gap-1 flex-1">
+                        <span className="text-[9px] font-bold text-emerald-700">₹{(m.revenue/1000).toFixed(0)}k</span>
+                        <div className="w-full bg-gradient-to-t from-emerald-600 to-teal-400 rounded-t" style={{ height: `${h}%`, minHeight: '4px' }} />
+                      </div>
+                    );
+                  })}
+                  {(businessReport.monthlyRevenue || []).length === 0 && <p className="text-slate-400 text-xs">No recent revenue data.</p>}
+                </div>
+                <div className="flex gap-2 mt-1">
+                  {(businessReport.monthlyRevenue || []).map((m, i) => (
+                    <span key={i} className="flex-1 text-center text-[8px] text-slate-400">{m.month}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-4">Fee Collection Status Breakdown</h4>
+                <div className="flex flex-col gap-2.5">
+                  {(businessReport.paymentStatusBreakdown || []).map((ps, i) => {
+                    const maxC = Math.max(...(businessReport.paymentStatusBreakdown || []).map(p => p.count), 1);
+                    const colors = { 'Paid': 'from-emerald-500 to-green-600', 'Partially Paid': 'from-amber-400 to-orange-500', 'Pending': 'from-slate-400 to-slate-500', 'Refunded': 'from-blue-400 to-indigo-500' };
+                    return (
+                      <div key={i} className="flex items-center gap-3">
+                        <span className="w-24 text-[10px] font-semibold text-slate-600 shrink-0">{ps.status}</span>
+                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
+                          <div className={`h-full rounded-md bg-gradient-to-r ${colors[ps.status] || 'from-slate-400 to-slate-500'}`} style={{ width: `${Math.round((ps.count / maxC) * 100)}%` }} />
+                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">{ps.count} students · ₹{ps.totalAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="glass-panel p-5 rounded-xl">
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-4">B2B Contract Ledger</h4>
+                <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
+                  {(businessReport.b2bContributions || []).map((c, i) => (
+                    <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0">
+                      <div>
+                        <p className="font-bold text-slate-800">{c.name}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">{c.paymentStatus}</p>
+                      </div>
+                      <span className="font-black text-slate-700">₹{(Number(c.contractValue) || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── EXPORT ── */}
+          {reportSubTab === 'export' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { label: 'Students Directory', desc: 'All enrolled students with fee details, progress, and enrollment info.', endpoint: '/api/reports/export/students', filename: 'students', icon: '🎓', color: 'bg-blue-600 hover:bg-blue-700' },
+                { label: 'Leads Database', desc: 'All leads with source, status, priority, and assigned sales rep.', endpoint: '/api/reports/export/leads', filename: 'leads', icon: '🎯', color: 'bg-violet-600 hover:bg-violet-700' },
+                { label: 'Payment Ledger', desc: 'Full payment history with student name, amount, date, and method.', endpoint: '/api/reports/export/payments', filename: 'payments', icon: '💳', color: 'bg-emerald-600 hover:bg-emerald-700' },
+              ].map((exp, i) => (
+                <div key={i} className="glass-panel rounded-xl p-6 flex flex-col gap-4">
+                  <div className="text-4xl">{exp.icon}</div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 text-sm">{exp.label}</h4>
+                    <p className="text-slate-500 mt-1 leading-relaxed">{exp.desc}</p>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        const r = await fetch(exp.endpoint, { headers: { Authorization: `Bearer ${user.token}` } });
+                        if (!r.ok) { addToast('Export failed', 'error'); return; }
+                        const blob = await r.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `edmentor_${exp.filename}_${Date.now()}.csv`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        addToast(`${exp.label} exported successfully`, 'success');
+                      } catch(e) { addToast('Export failed', 'error'); }
+                    }}
+                    className={`${exp.color} text-white font-bold py-2.5 rounded-lg cursor-pointer transition-colors text-center`}
+                  >
+                    ⬇ Download CSV
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -2042,6 +2789,20 @@ const AdminDashboard = ({ activeTab }) => {
                       </div>
                     </td>
                     <td className="p-4 text-right flex items-center justify-end gap-2">
+                      <button
+                        onClick={async () => {
+                          setInvoiceLoading(true);
+                          try {
+                            const r = await fetch(`/api/reports/invoice/student/${c.id}`, { headers: { Authorization: `Bearer ${user.token}` } });
+                            const j = await r.json();
+                            if (j.success) { setInvoiceData({ type: 'student', ...j.data }); setInvoiceModalOpen(true); }
+                          } catch(e) { addToast('Failed to load invoice', 'error'); }
+                          setInvoiceLoading(false);
+                        }}
+                        className="px-2.5 py-1 rounded bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold cursor-pointer"
+                      >
+                        Invoice
+                      </button>
                       <button
                         onClick={() => {
                           setEditCustomerObj(c);

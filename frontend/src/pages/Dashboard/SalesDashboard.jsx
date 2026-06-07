@@ -27,7 +27,7 @@ const SalesDashboard = ({ activeTab }) => {
   const [newFollowUp, setNewFollowUp] = useState({ leadId: '', followUpDate: '', type: 'Call', notes: '' });
 
   const [commLogModalOpen, setCommLogModalOpen] = useState(false);
-  const [newCommLog, setNewCommLog] = useState({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '' });
+  const [newCommLog, setNewCommLog] = useState({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '', sendActualEmail: false });
 
   const [lostLeadId, setLostLeadId] = useState(null);
   const [lostReasonText, setLostReasonText] = useState('');
@@ -140,7 +140,7 @@ const SalesDashboard = ({ activeTab }) => {
       if (json.success) {
         addToast('Communication logged successfully', 'success');
         setCommLogModalOpen(false);
-        setNewCommLog({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '' });
+        setNewCommLog({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '', sendActualEmail: false });
         loadSalesData();
       }
     } catch (err) {
@@ -612,6 +612,20 @@ const SalesDashboard = ({ activeTab }) => {
                     <option value="Meeting">Meeting Outcome</option>
                   </select>
                 </div>
+                {newCommLog.channel === 'Email' && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <input
+                      type="checkbox"
+                      id="salesSendActualEmail"
+                      checked={newCommLog.sendActualEmail || false}
+                      onChange={(e) => setNewCommLog({...newCommLog, sendActualEmail: e.target.checked})}
+                      className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 border-slate-300 cursor-pointer"
+                    />
+                    <label htmlFor="salesSendActualEmail" className="font-semibold text-slate-700 cursor-pointer select-none">
+                      Send actual email via Resend
+                    </label>
+                  </div>
+                )}
                 <div className="flex flex-col gap-1">
                   <label className="font-semibold text-slate-700">Subject / Title</label>
                   <input

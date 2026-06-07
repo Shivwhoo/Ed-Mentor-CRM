@@ -14,6 +14,11 @@ const emailTemplateSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  layout: {
+    type: String,
+    enum: ['plain', 'professional', 'academic', 'modern', 'dark', 'warm'],
+    default: 'professional'
+  },
   createdById: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
