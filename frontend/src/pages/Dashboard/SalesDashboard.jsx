@@ -15,6 +15,9 @@ const SalesDashboard = ({ activeTab }) => {
   const [templates, setTemplates] = useState([]);
   const [commsLogs, setCommsLogs] = useState([]);
   const [orgs, setOrgs] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [commsSubTab, setCommsSubTab] = useState('logs');
   
   // Sales reports states
   const [salesReport, setSalesReport] = useState({ leadSources: [], conversionStages: [], revenue: {} });
@@ -27,10 +30,20 @@ const SalesDashboard = ({ activeTab }) => {
   const [newFollowUp, setNewFollowUp] = useState({ leadId: '', followUpDate: '', type: 'Call', notes: '' });
 
   const [commLogModalOpen, setCommLogModalOpen] = useState(false);
-  const [newCommLog, setNewCommLog] = useState({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '', sendActualEmail: false });
+  const [newCommLog, setNewCommLog] = useState({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Sales Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '', sendActualEmail: false });
 
   const [lostLeadId, setLostLeadId] = useState(null);
   const [lostReasonText, setLostReasonText] = useState('');
+
+  // Creation forms toggles
+  const [orgModalOpen, setOrgModalOpen] = useState(false);
+  const [newOrg, setNewOrg] = useState({ name: '', industry: '', website: '', size: '', gstNumber: '', address: '', city: '', state: '', country: '', contractValue: '', invoiceNumber: '', gstAmount: '', dueDate: '', paymentStatus: 'Pending' });
+
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [newTemplate, setNewTemplate] = useState({ name: '', subject: '', body: '', layout: 'professional' });
+
+  const [campaignModalOpen, setCampaignModalOpen] = useState(false);
+  const [newCampaign, setNewCampaign] = useState({ campaignName: '', templateId: '', filterType: 'leadStatus', filterValue: 'Interested' });
 
   // Invoice modal state
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
@@ -60,7 +73,7 @@ const SalesDashboard = ({ activeTab }) => {
       // Retrieve comm logs
       const resComms = await fetch('/api/comms/logs', { headers });
       const jsonC = await resComms.json();
-      if (jsonC.success) setCommsLogs(jsonC.data.filter(log => log.senderId === user.id));
+      if (jsonC.success) setCommsLogs(jsonC.data);
 
       // Retrieve B2B Orgs
       const resOrgs = await fetch('/api/b2b', { headers });
@@ -71,6 +84,16 @@ const SalesDashboard = ({ activeTab }) => {
       const resReports = await fetch('/api/reports/sales', { headers });
       const jsonReports = await resReports.json();
       if (jsonReports.success) setSalesReport(jsonReports.data);
+
+      // Retrieve campaigns
+      const resCampaigns = await fetch('/api/comms/campaigns', { headers });
+      const jsonCampaigns = await resCampaigns.json();
+      if (jsonCampaigns.success) setCampaigns(jsonCampaigns.data);
+
+      // Retrieve customers
+      const resCustomers = await fetch('/api/customers', { headers });
+      const jsonCustomers = await resCustomers.json();
+      if (jsonCustomers.success) setCustomers(jsonCustomers.data);
 
     } catch (err) {
       console.error('Error loading sales data:', err);
@@ -129,28 +152,312 @@ const SalesDashboard = ({ activeTab }) => {
     }
   };
 
+  // B2B Organization Create
+  const handleCreateOrg = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/b2b', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify(newOrg)
+      });
+      const json = await res.json();
+      if (json.success) {
+        addToast('B2B Organization profile registered!', 'success');
+        setOrgModalOpen(false);
+        setNewOrg({ name: '', industry: '', website: '', size: '', gstNumber: '', address: '', city: '', state: '', country: '', contractValue: '', invoiceNumber: '', gstAmount: '', dueDate: '', paymentStatus: 'Pending' });
+        loadSalesData();
+      }
+    } catch (err) {
+      addToast('B2B registration error', 'error');
+    }
+  };
+
+  // Create template
+  const handleCreateTemplate = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/comms/templates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify(newTemplate)
+      });
+      const json = await res.json();
+      if (json.success) {
+        addToast('Template created successfully!', 'success');
+        setTemplateModalOpen(false);
+        setNewTemplate({ name: '', subject: '', body: '', layout: 'professional' });
+        loadSalesData();
+      }
+    } catch (err) {
+      addToast('Template creation failed', 'error');
+    }
+  };
+
+  // Launch bulk campaign
+  const handleLaunchCampaign = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/comms/campaigns', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify(newCampaign)
+      });
+      const json = await res.json();
+      if (json.success) {
+        addToast(json.message || 'Campaign outreach dispatched!', 'success');
+        setCampaignModalOpen(false);
+        setNewCampaign({ campaignName: '', templateId: '', filterType: 'leadStatus', filterValue: 'Interested' });
+        loadSalesData();
+      } else {
+        addToast(json.message || 'Campaign failed', 'error');
+      }
+    } catch (err) {
+      addToast('Outreach dispatcher error', 'error');
+    }
+  };
+
   // Log interaction manually
   const handleCreateCommLog = async (e) => {
     e.preventDefault();
     try {
+      const payload = {
+        channel: newCommLog.channel,
+        subject: newCommLog.subject,
+        notes: newCommLog.notes,
+        duration: newCommLog.duration ? Number(newCommLog.duration) : undefined,
+        recipientEmail: newCommLog.recipientEmail,
+        recipientPhone: newCommLog.recipientPhone,
+        leadId: newCommLog.targetType === 'lead' ? newCommLog.leadId || null : null,
+        customerId: newCommLog.targetType === 'customer' ? newCommLog.customerId || null : null,
+        sendActualEmail: newCommLog.sendActualEmail
+      };
+
       const res = await fetch('/api/comms/logs', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${user.token}`
         },
-        body: JSON.stringify(newCommLog)
+        body: JSON.stringify(payload)
       });
       const json = await res.json();
       if (json.success) {
-        addToast('Communication logged successfully', 'success');
+        addToast('Interaction logged successfully!', 'success');
         setCommLogModalOpen(false);
-        setNewCommLog({ leadId: '', channel: 'Call', subject: 'Prospecting Call', notes: '', duration: '', recipientEmail: '', sendActualEmail: false });
+        setNewCommLog({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Sales Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '', sendActualEmail: false });
         loadSalesData();
+      } else {
+        addToast(json.message || 'Failed to log interaction', 'error');
       }
     } catch (err) {
       addToast('Error logging interaction', 'error');
     }
+  };
+
+  const getTemplatePreviewHtml = () => {
+    const year = new Date().getFullYear();
+    const mockData = {
+      name: 'John Doe',
+      email: 'john.doe@example.com',
+      program: 'Full Stack Web Development',
+      batch: 'Batch-A-FSWD',
+      totalFees: 45000,
+      amountPaid: 20000,
+      pendingAmount: 25000,
+      senderName: user ? user.name : 'Sales Representative'
+    };
+
+    const interpolate = (text) => {
+      if (!text) return '';
+      return text
+        .replace(/{{name}}/g, mockData.name)
+        .replace(/{{student_name}}/g, mockData.name)
+        .replace(/{{email}}/g, mockData.email)
+        .replace(/{{student_email}}/g, mockData.email)
+        .replace(/{{program}}/g, mockData.program)
+        .replace(/{{batch}}/g, mockData.batch)
+        .replace(/{{total_fees}}/g, `₹${mockData.totalFees.toLocaleString()}`)
+        .replace(/{{amount_paid}}/g, `₹${mockData.amountPaid.toLocaleString()}`)
+        .replace(/{{pending_amount}}/g, `₹${mockData.pendingAmount.toLocaleString()}`)
+        .replace(/{{sender_name}}/g, mockData.senderName);
+    };
+
+    const subject = interpolate(newTemplate.subject) || '(No Subject Line)';
+    const body = interpolate(newTemplate.body) || '(Start typing your body to see preview...)';
+
+    const content = (body.includes('<p>') || body.includes('</div>') || body.includes('<br'))
+      ? body
+      : body.split('\n').map((line) => `<p style="margin:0 0 14px 0;line-height:1.7;">${line || '&nbsp;'}</p>`).join('');
+
+    // ── 1. PLAIN ────────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'plain') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:30px 20px;background:#f9fafb;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <div style="max-width:580px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:4px;padding:36px;">
+    <div style="border-bottom:2px solid #111827;padding-bottom:14px;margin-bottom:24px;">
+      <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#6b7280;">EdMentor Career Programs</p>
+      <h1 style="margin:6px 0 0;font-size:18px;font-weight:700;color:#111827;line-height:1.3;">${subject}</h1>
+    </div>
+    <div style="font-size:14px;color:#374151;line-height:1.7;">${content}</div>
+    <div style="margin-top:28px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:10px;color:#9ca3af;">
+      <p style="margin:0;">&copy; ${year} EdMentor Inc. &nbsp;&middot;&nbsp; All rights reserved.</p>
+    </div>
+  </div>
+</body></html>`;
+    }
+
+    // ── 2. PROFESSIONAL ─────────────────────────────────────────────────────
+    if (newTemplate.layout === 'professional') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 50%,#0ea5e9 100%);border-radius:12px 12px 0 0;padding:28px 32px 24px;">
+    <p style="margin:0;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.6);">EdMentor</p>
+    <h1 style="margin:5px 0 0;font-size:24px;font-weight:800;color:#fff;letter-spacing:-0.5px;">Career Hub &nbsp;🎓</h1>
+  </td></tr>
+  <tr><td style="background:#1e3a8a;padding:11px 32px;">
+    <p style="margin:0;font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);">Subject: ${subject}</p>
+  </td></tr>
+  <tr><td style="background:#fff;padding:32px;font-size:14px;color:#334155;line-height:1.7;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">${content}</td></tr>
+  <tr><td style="background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #2563eb;border-radius:0 0 12px 12px;padding:18px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#64748b;">Sent via <strong>EdMentor Career Programs</strong></p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#94a3b8;">&copy; ${year} EdMentor Inc.</p></td>
+    </tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 3. ACADEMIC ─────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'academic') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#1c1917;font-family:Georgia,'Times New Roman',serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#1c1917;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="height:5px;background:linear-gradient(90deg,#b45309,#f59e0b,#fcd34d,#f59e0b,#b45309);border-radius:8px 8px 0 0;"></td></tr>
+  <tr><td style="background:#1c1917;padding:26px 32px 22px;text-align:center;border-left:1px solid #44403c;border-right:1px solid #44403c;">
+    <p style="margin:0;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#a8a29e;font-family:sans-serif;font-weight:600;">Official Academic Communication</p>
+    <h1 style="margin:8px 0 0;font-size:26px;font-weight:700;color:#fbbf24;letter-spacing:1px;font-family:Georgia,serif;">EDMENTOR ACADEMY</h1>
+    <div style="width:50px;height:2px;background:#f59e0b;margin:12px auto 0;"></div>
+  </td></tr>
+  <tr><td style="background:#292524;padding:14px 32px;border-left:1px solid #44403c;border-right:1px solid #44403c;border-bottom:1px solid #44403c;">
+    <p style="margin:0;font-size:12px;color:#d6d3d1;font-family:sans-serif;">Re: <em style="color:#fcd34d;">${subject}</em></p>
+  </td></tr>
+  <tr><td style="background:#fafaf9;padding:32px;font-size:14px;color:#292524;line-height:1.8;border-left:1px solid #e7e5e4;border-right:1px solid #e7e5e4;">${content}</td></tr>
+  <tr><td style="height:3px;background:linear-gradient(90deg,#b45309,#f59e0b,#fcd34d,#f59e0b,#b45309);"></td></tr>
+  <tr><td style="background:#f5f5f4;padding:16px 32px;border:1px solid #e7e5e4;border-top:none;border-radius:0 0 8px 8px;text-align:center;">
+    <p style="margin:0;font-size:10px;color:#78716c;font-style:italic;">Formal academic notification &mdash; please do not reply directly.</p>
+    <p style="margin:5px 0 0;font-size:10px;color:#a8a29e;">&copy; ${year} EdMentor Academy &nbsp;&middot;&nbsp; All rights reserved.</p>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 4. MODERN ───────────────────────────────────────────────────────────
+    if (newTemplate.layout === 'modern') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#f5f3ff;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ff;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 40%,#a855f7 80%,#ec4899 100%);border-radius:16px 16px 0 0;padding:32px 32px 0;">
+    <span style="display:inline-block;background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.9);">EdMentor</span>
+    <h1 style="margin:12px 0 0;font-size:26px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1.2;padding-bottom:20px;">${subject}</h1>
+  </td></tr>
+  <tr><td style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 40%,#a855f7 80%,#ec4899 100%);line-height:0;padding:0;">
+    <svg viewBox="0 0 560 36" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;"><path d="M0,0 Q280,36 560,0 L560,36 L0,36 Z" fill="#ffffff"/></svg>
+  </td></tr>
+  <tr><td style="background:#fff;padding:28px 32px 32px;font-size:14px;color:#1e1b4b;line-height:1.8;">${content}</td></tr>
+  <tr><td style="background:#fff;padding:0 32px 28px;">
+    <div style="height:1px;background:linear-gradient(90deg,transparent,#e0e7ff,transparent);margin-bottom:18px;"></div>
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#6d28d9;font-weight:600;">EdMentor Career Programs</p><p style="margin:2px 0 0;font-size:10px;color:#a0aec0;">&copy; ${year} EdMentor Inc.</p></td>
+      <td align="right"><span style="display:inline-block;width:28px;height:28px;background:linear-gradient(135deg,#4f46e5,#a855f7);border-radius:50%;text-align:center;line-height:28px;font-size:14px;">🚀</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="height:5px;background:linear-gradient(90deg,#4f46e5,#7c3aed,#a855f7,#ec4899);border-radius:0 0 16px 16px;"></td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 5. DARK LUXURY ──────────────────────────────────────────────────────
+    if (newTemplate.layout === 'dark') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#09090b;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#09090b;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="height:3px;background:linear-gradient(90deg,#06b6d4,#3b82f6,#06b6d4);border-radius:3px 3px 0 0;"></td></tr>
+  <tr><td style="background:#18181b;padding:28px 32px;border-left:1px solid #27272a;border-right:1px solid #27272a;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td>
+        <p style="margin:0;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#06b6d4;">EdMentor Career Programs</p>
+        <h1 style="margin:7px 0 0;font-size:22px;font-weight:700;color:#f4f4f5;letter-spacing:-0.3px;line-height:1.3;">${subject}</h1>
+      </td>
+      <td align="right" style="vertical-align:top;">
+        <div style="width:36px;height:36px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:8px;text-align:center;line-height:36px;font-size:18px;">✦</div>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:#27272a;height:1px;"></td></tr>
+  <tr><td style="background:#1c1c1e;padding:32px;font-size:14px;color:#d4d4d8;line-height:1.8;border-left:1px solid #27272a;border-right:1px solid #27272a;">${content}</td></tr>
+  <tr><td style="background:#18181b;padding:18px 32px;border:1px solid #27272a;border-top:none;border-radius:0 0 8px 8px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:10px;color:#52525b;">EdMentor program enrollment notification.</p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#06b6d4;font-weight:600;">&copy; ${year}</p></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="height:3px;background:linear-gradient(90deg,#06b6d4,#3b82f6,#06b6d4);border-radius:0 0 3px 3px;"></td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // ── 6. WARM CORPORATE ───────────────────────────────────────────────────
+    if (newTemplate.layout === 'warm') {
+      return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#fffbeb;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbeb;padding:28px 16px;"><tr><td align="center">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
+  <tr><td style="background:linear-gradient(135deg,#d97706 0%,#f59e0b 60%,#fbbf24 100%);border-radius:16px 16px 0 0;padding:28px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td>
+        <p style="margin:0;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(120,53,15,0.8);">EdMentor Career Programs</p>
+        <h1 style="margin:7px 0 0;font-size:24px;font-weight:800;color:#451a03;letter-spacing:-0.5px;">Career Hub</h1>
+      </td>
+      <td align="right"><span style="font-size:32px;">🌟</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:#92400e;padding:11px 32px;">
+    <p style="margin:0;font-size:12px;font-weight:600;color:#fef3c7;">Subject: ${subject}</p>
+  </td></tr>
+  <tr><td style="background:#fff;padding:32px;font-size:14px;color:#1c1917;line-height:1.8;border-left:1px solid #fed7aa;border-right:1px solid #fed7aa;">${content}</td></tr>
+  <tr><td style="background:#fef3c7;border:1px solid #fde68a;border-top:3px solid #f59e0b;border-radius:0 0 16px 16px;padding:18px 32px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td><p style="margin:0;font-size:11px;color:#92400e;">Sent via <strong>EdMentor</strong> career journey platform.</p></td>
+      <td align="right"><p style="margin:0;font-size:10px;color:#b45309;">&copy; ${year}</p></td>
+    </tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+    }
+
+    // Fallback
+    return '';
   };
 
   // Complete a scheduled follow up
@@ -332,13 +639,13 @@ const SalesDashboard = ({ activeTab }) => {
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Action Items: Today's Follow-ups</h3>
               <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
                 {todaysFollowUps.map(f => (
-                  <div key={f.id} className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center justify-between">
+                  <div key={f.id || f._id} className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center justify-between">
                     <div className="flex flex-col gap-0.5">
                       <span className="font-bold text-slate-800">{f.lead ? f.lead.name : 'Unknown Candidate'}</span>
                       <span className="text-[10px] text-slate-500">Method: {f.type} | Notes: {f.notes}</span>
                     </div>
                     <button 
-                      onClick={() => completeFollowUp(f.id)}
+                      onClick={() => completeFollowUp(f.id || f._id)}
                       className="px-2.5 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700 cursor-pointer"
                     >
                       Complete
@@ -356,13 +663,13 @@ const SalesDashboard = ({ activeTab }) => {
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider text-rose-700">Action Items: Overdue Alerts</h3>
               <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
                 {overdueFollowUps.map(f => (
-                  <div key={f.id} className="bg-rose-50/50 p-3 rounded-lg border border-rose-200 flex items-center justify-between">
+                  <div key={f.id || f._id} className="bg-rose-50/50 p-3 rounded-lg border border-rose-200 flex items-center justify-between">
                     <div className="flex flex-col gap-0.5">
                       <span className="font-bold text-slate-800">{f.lead ? f.lead.name : 'Unknown Candidate'}</span>
                       <span className="text-[10px] text-rose-700">Scheduled: {new Date(f.followUpDate).toLocaleDateString()} | Notes: {f.notes}</span>
                     </div>
                     <button 
-                      onClick={() => completeFollowUp(f.id)}
+                      onClick={() => completeFollowUp(f.id || f._id)}
                       className="px-2.5 py-1 rounded bg-rose-600 text-white font-bold hover:bg-rose-700 cursor-pointer"
                     >
                       Complete
@@ -580,80 +887,129 @@ const SalesDashboard = ({ activeTab }) => {
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <form onSubmit={handleCreateCommLog} className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-sm font-bold text-slate-800">Log Customer Interaction</h3>
+                  <h3 className="text-sm font-bold text-slate-800">Log Interaction Touchpoint</h3>
                   <button type="button" onClick={() => setCommLogModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Select Lead</label>
+                  <label className="font-semibold text-slate-700">Target Pipeline Group</label>
                   <select
-                    required
-                    value={newCommLog.leadId}
-                    onChange={(e) => {
-                      const selectedLead = leads.find(l => String(l.id) === e.target.value);
-                      setNewCommLog({
-                        ...newCommLog,
-                        leadId: e.target.value,
-                        recipientEmail: selectedLead ? selectedLead.email : ''
-                      });
-                    }}
+                    value={newCommLog.targetType}
+                    onChange={(e) => setNewCommLog({...newCommLog, targetType: e.target.value, leadId: '', customerId: '', recipientEmail: '', recipientPhone: ''})}
                     className="form-select"
                   >
-                    <option value="">Choose lead...</option>
-                    {leads.map(l => (
-                      <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
+                    <option value="lead">Sales Lead</option>
+                    <option value="customer">Enrolled Customer</option>
                   </select>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Channel</label>
-                  <select
-                    value={newCommLog.channel}
-                    onChange={(e) => setNewCommLog({...newCommLog, channel: e.target.value})}
-                    className="form-select"
-                  >
-                    <option value="Call">Phone Call</option>
-                    <option value="WhatsApp">WhatsApp Note</option>
-                    <option value="Email">Email Message</option>
-                    <option value="Meeting">Meeting Outcome</option>
-                  </select>
+                {newCommLog.targetType === 'lead' ? (
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Select Lead</label>
+                    <select
+                      required
+                      value={newCommLog.leadId}
+                      onChange={(e) => {
+                        const selectedLead = leads.find(l => String(l.id) === e.target.value);
+                        setNewCommLog({
+                          ...newCommLog,
+                          leadId: e.target.value,
+                          recipientEmail: selectedLead ? selectedLead.email : '',
+                          recipientPhone: selectedLead ? selectedLead.phone : ''
+                        });
+                      }}
+                      className="form-select"
+                    >
+                      <option value="">Choose lead...</option>
+                      {leads.map(l => (
+                        <option key={l.id} value={l.id}>{l.name} ({l.status})</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Select Customer</label>
+                    <select
+                      required
+                      value={newCommLog.customerId}
+                      onChange={(e) => {
+                        const selectedCust = customers.find(c => String(c.id) === e.target.value);
+                        setNewCommLog({
+                          ...newCommLog,
+                          customerId: e.target.value,
+                          recipientEmail: selectedCust ? selectedCust.email : '',
+                          recipientPhone: selectedCust ? selectedCust.phone : ''
+                        });
+                      }}
+                      className="form-select"
+                    >
+                      <option value="">Choose customer...</option>
+                      {customers.map(c => (
+                        <option key={c.id} value={c.id}>{c.name} ({c.programPurchased})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Channel</label>
+                    <select
+                      value={newCommLog.channel}
+                      onChange={(e) => setNewCommLog({...newCommLog, channel: e.target.value})}
+                      className="form-select"
+                    >
+                      <option value="Call">Phone Call</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Email">Email</option>
+                      <option value="Meeting">Meeting</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Duration (seconds)</label>
+                    <input
+                      type="number"
+                      value={newCommLog.duration}
+                      onChange={(e) => setNewCommLog({...newCommLog, duration: e.target.value})}
+                      className="form-input"
+                      placeholder="60"
+                    />
+                  </div>
                 </div>
                 {newCommLog.channel === 'Email' && (
                   <div className="flex items-center gap-2 mt-1">
                     <input
                       type="checkbox"
-                      id="salesSendActualEmail"
+                      id="salesSendActualEmailLeadsTab"
                       checked={newCommLog.sendActualEmail || false}
                       onChange={(e) => setNewCommLog({...newCommLog, sendActualEmail: e.target.checked})}
                       className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 border-slate-300 cursor-pointer"
                     />
-                    <label htmlFor="salesSendActualEmail" className="font-semibold text-slate-700 cursor-pointer select-none">
+                    <label htmlFor="salesSendActualEmailLeadsTab" className="font-semibold text-slate-700 cursor-pointer select-none">
                       Send actual email via Resend
                     </label>
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Subject / Title</label>
+                  <label className="font-semibold text-slate-700">Subject / Purpose</label>
                   <input
                     type="text"
                     required
                     value={newCommLog.subject}
                     onChange={(e) => setNewCommLog({...newCommLog, subject: e.target.value})}
                     className="form-input"
-                    placeholder="Discussed placement assistance..."
+                    placeholder="Brief objective summary..."
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="font-semibold text-slate-700">Details / Call Notes</label>
+                  <label className="font-semibold text-slate-700">Detailed Notes</label>
                   <textarea
                     required
                     value={newCommLog.notes}
                     onChange={(e) => setNewCommLog({...newCommLog, notes: e.target.value})}
                     className="form-input"
                     rows="3"
-                    placeholder="Candidate discussed ML batch timeline..."
+                    placeholder="Provide details about the conversation..."
                   />
                 </div>
-                <button type="submit" className="btn-primary mt-2">Log Interaction</button>
+                <button type="submit" className="btn-primary mt-2">Log Touchpoint</button>
               </form>
             </div>
           )}
@@ -745,8 +1101,17 @@ const SalesDashboard = ({ activeTab }) => {
 
       {/* ── 4. B2B CLIENT DESK ── */}
       {activeTab === 'b2b' && (
-        <div className="flex flex-col gap-4 animate-fade-in">
-          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Registered Corporate Clients</h3>
+        <div className="flex flex-col gap-4 animate-fade-in text-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">B2B Institutional Accounts</h3>
+            <button
+              onClick={() => setOrgModalOpen(true)}
+              className="btn-primary flex items-center gap-2 py-2 text-xs font-semibold"
+            >
+              <PlusCircle size={14} /> Register Organization
+            </button>
+          </div>
+
           <div className="glass-panel rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -754,8 +1119,10 @@ const SalesDashboard = ({ activeTab }) => {
                   <th className="p-4">Organization Name</th>
                   <th className="p-4">Industry / Size</th>
                   <th className="p-4">GST Number</th>
-                  <th className="p-4">Contract Value</th>
+                  <th className="p-4">Website</th>
+                  <th className="p-4">Contract Billed</th>
                   <th className="p-4">Invoice Status</th>
+                  <th className="p-4 text-right font-normal">Location</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -770,16 +1137,19 @@ const SalesDashboard = ({ activeTab }) => {
                       </div>
                     </td>
                     <td className="p-4 text-slate-600 font-medium">{org.gstNumber || 'GST Missing'}</td>
-                    <td className="p-4 font-bold text-slate-850">
+                    <td className="p-4 text-blue-600 font-medium">{org.website || 'N/A'}</td>
+                    <td className="p-4 font-bold text-slate-800">
                       ₹{(Number(org.contractValue) || 0).toLocaleString()}
                     </td>
                     <td className="p-4">
                       <span className={`px-2 py-0.5 rounded font-bold uppercase text-[9px] ${
-                        org.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                        org.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
+                        org.paymentStatus === 'Overdue' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
                       }`}>
                         {org.paymentStatus}
                       </span>
                     </td>
+                    <td className="p-4 text-right text-slate-500">{org.city}, {org.country}</td>
                     <td className="p-4 text-right">
                       <button
                         onClick={async () => {
@@ -801,48 +1171,570 @@ const SalesDashboard = ({ activeTab }) => {
               </tbody>
             </table>
           </div>
+
+          {/* Org Modal dialog */}
+          {orgModalOpen && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleCreateOrg} className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="text-sm font-bold text-slate-800">Register Organization</h3>
+                  <button type="button" onClick={() => setOrgModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Name</label>
+                    <input type="text" required value={newOrg.name} onChange={(e) => setNewOrg({...newOrg, name: e.target.value})} className="form-input" placeholder="TCS Academy" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Industry</label>
+                    <input type="text" value={newOrg.industry} onChange={(e) => setNewOrg({...newOrg, industry: e.target.value})} className="form-input" placeholder="IT Services" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Website</label>
+                    <input type="text" value={newOrg.website} onChange={(e) => setNewOrg({...newOrg, website: e.target.value})} className="form-input" placeholder="www.domain.com" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">GST Number</label>
+                    <input type="text" value={newOrg.gstNumber} onChange={(e) => setNewOrg({...newOrg, gstNumber: e.target.value})} className="form-input" placeholder="29AAACT1234F1Z5" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Contract Value (₹)</label>
+                    <input type="number" value={newOrg.contractValue} onChange={(e) => setNewOrg({...newOrg, contractValue: e.target.value})} className="form-input" placeholder="450000" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Invoice Number</label>
+                    <input type="text" value={newOrg.invoiceNumber} onChange={(e) => setNewOrg({...newOrg, invoiceNumber: e.target.value})} className="form-input" placeholder="INV-TCS-01" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">City</label>
+                    <input type="text" value={newOrg.city} onChange={(e) => setNewOrg({...newOrg, city: e.target.value})} className="form-input" placeholder="Bangalore" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Country</label>
+                    <input type="text" value={newOrg.country} onChange={(e) => setNewOrg({...newOrg, country: e.target.value})} className="form-input" placeholder="India" />
+                  </div>
+                </div>
+                <button type="submit" className="btn-primary mt-2">Log Organization Account</button>
+              </form>
+            </div>
+          )}
         </div>
       )}
 
       {/* ── 5. OUTREACH CENTER (COMMUNICATIONS LOGS) ── */}
       {activeTab === 'comms' && (
-        <div className="flex flex-col gap-6 animate-fade-in">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Email Templates read-only list */}
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Available Marketing Templates</h3>
-              <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
-                {templates.map((temp) => (
-                  <div key={temp.id} className="bg-slate-50 p-4 border border-slate-200 rounded-lg flex flex-col gap-1">
-                    <span className="font-bold text-slate-850 text-xs">{temp.name}</span>
-                    <span className="text-[10px] text-slate-400 font-semibold mb-1">Subject: {temp.subject}</span>
-                    <p className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-100 font-medium leading-relaxed">{temp.body}</p>
-                  </div>
-                ))}
-              </div>
+        <div className="flex flex-col gap-6 animate-fade-in text-xs">
+          {/* Header Actions */}
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Communication Outreach Hub</h3>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setCommLogModalOpen(true)}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold bg-white focus:outline-none cursor-pointer"
+              >
+                Log Touchpoint
+              </button>
+              <button
+                onClick={() => setTemplateModalOpen(true)}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold bg-white focus:outline-none cursor-pointer"
+              >
+                Create Template
+              </button>
+              <button
+                onClick={() => setCampaignModalOpen(true)}
+                className="btn-primary flex items-center gap-2 py-2 text-xs font-semibold cursor-pointer"
+              >
+                Launch Campaign
+              </button>
             </div>
+          </div>
 
-            {/* My Personal Interaction Logs */}
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">My Customer Touchpoint Logs</h3>
-              <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
-                {commsLogs.map((log) => (
-                  <div key={log.id} className="bg-slate-50 p-4 border border-slate-200 rounded-lg flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase">
-                      <span>{log.channel} Log</span>
-                      <span>{new Date(log.createdAt).toLocaleDateString()}</span>
+          {/* Sub-tab navigation */}
+          <div className="flex gap-4 border-b border-slate-200 pb-2">
+            <button
+              onClick={() => setCommsSubTab('logs')}
+              className={`pb-1 text-xs font-bold transition-colors cursor-pointer focus:outline-none ${
+                commsSubTab === 'logs' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              Direct Touchpoint Logs
+            </button>
+            <button
+              onClick={() => setCommsSubTab('templates')}
+              className={`pb-1 text-xs font-bold transition-colors cursor-pointer focus:outline-none ${
+                commsSubTab === 'templates' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              Email Templates
+            </button>
+            <button
+              onClick={() => setCommsSubTab('campaigns')}
+              className={`pb-1 text-xs font-bold transition-colors cursor-pointer focus:outline-none ${
+                commsSubTab === 'campaigns' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              Bulk Campaigns
+            </button>
+          </div>
+
+          {/* View rendering based on Comms Subtab */}
+          {commsSubTab === 'logs' && (
+            <div className="glass-panel rounded-xl overflow-hidden animate-fade-in">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                    <th className="p-4">Timestamp</th>
+                    <th className="p-4">Sender</th>
+                    <th className="p-4">Recipient</th>
+                    <th className="p-4">Channel</th>
+                    <th className="p-4">Subject</th>
+                    <th className="p-4">Summary Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {commsLogs.map((log) => (
+                    <tr key={log.id} className="border-b border-slate-100 hover:bg-slate-50/50">
+                      <td className="p-4 text-slate-400 font-semibold">{new Date(log.createdAt).toLocaleString()}</td>
+                      <td className="p-4 font-bold text-slate-800">{log.sender ? log.sender.name : 'System/API'}</td>
+                      <td className="p-4 font-semibold text-slate-700">{log.recipientEmail || log.recipientPhone || 'N/A'}</td>
+                      <td className="p-4">
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
+                          log.channel === 'Call' ? 'bg-blue-100 text-blue-700' :
+                          log.channel === 'WhatsApp' ? 'bg-emerald-100 text-emerald-700' :
+                          log.channel === 'Email' ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {log.channel}
+                        </span>
+                      </td>
+                      <td className="p-4 text-slate-850 font-bold">{log.subject}</td>
+                      <td className="p-4 text-slate-500 max-w-md truncate">{log.notes}</td>
+                    </tr>
+                  ))}
+                  {commsLogs.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="text-center py-8 text-slate-400 font-medium">No direct touchpoint logs recorded.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {commsSubTab === 'templates' && (
+            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4 animate-fade-in">
+              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Available Email Templates</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {templates.map((temp) => (
+                  <div key={temp.id} className="bg-slate-50 p-4 border border-slate-200 rounded-lg flex flex-col gap-1 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800 text-xs">{temp.name}</span>
+                      <span className="px-2 py-0.5 rounded text-[8px] font-bold uppercase bg-blue-100 text-blue-700">
+                        {temp.layout || 'professional'}
+                      </span>
                     </div>
-                    <span className="font-bold text-slate-800 text-xs">{log.subject}</span>
-                    <p className="text-[11px] text-slate-650 font-medium italic mt-1 leading-relaxed">"{log.notes}"</p>
-                    <span className="text-[9px] text-slate-400 font-bold mt-1">Recipient: {log.recipientEmail || log.recipientPhone || 'N/A'}</span>
+                    <span className="text-[10px] text-slate-400 font-semibold mb-1">Subject: {temp.subject}</span>
+                    <p className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-100 font-medium leading-relaxed whitespace-pre-wrap">{temp.body}</p>
                   </div>
                 ))}
-                {commsLogs.length === 0 && (
-                  <span className="text-xs text-slate-400 text-center py-6">No interactions logged yet.</span>
+                {templates.length === 0 && (
+                  <span className="text-xs text-slate-400 text-center py-6 col-span-2">No templates created yet.</span>
                 )}
               </div>
             </div>
-          </div>
+          )}
+
+          {commsSubTab === 'campaigns' && (
+            <div className="glass-panel p-6 rounded-xl flex flex-col gap-4 animate-fade-in">
+              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2">Outreach Campaign Analytics</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {campaigns.map((c) => (
+                  <div key={c.id} className="bg-slate-50 p-4 border border-slate-200 rounded-lg flex flex-col gap-3 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-800 text-xs">{c.name}</span>
+                      <span className="text-[10px] text-slate-400 font-semibold">{new Date(c.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    {/* Performance bars */}
+                    <div className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold">
+                      <div className="bg-blue-50 text-blue-700 p-2 rounded">
+                        <span>{c.sentCount} Sent</span>
+                      </div>
+                      <div className="bg-emerald-50 text-emerald-700 p-2 rounded">
+                        <span>{c.openedCount} Opened</span>
+                      </div>
+                      <div className="bg-violet-50 text-violet-700 p-2 rounded">
+                        <span>{c.clickedCount} Clicked</span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between text-[9px] text-slate-400 font-semibold border-t border-slate-150 pt-2 -mt-1">
+                      <span>Bounces: {c.bouncedCount}</span>
+                      <span>Failed: {c.failedCount}</span>
+                    </div>
+                  </div>
+                ))}
+                {campaigns.length === 0 && (
+                  <span className="text-xs text-slate-400 text-center py-6 col-span-2">No campaigns dispatched yet.</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Template Modal */}
+          {templateModalOpen && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleCreateTemplate} className="bg-white rounded-xl max-w-4xl w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="text-sm font-bold text-slate-800">Add Email Template</h3>
+                  <button type="button" onClick={() => setTemplateModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                </div>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[500px]">
+                  {/* Left Column: Form Editor */}
+                  <div className="flex flex-col gap-3 overflow-y-auto pr-2 text-xs">
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Template Name *</label>
+                      <input type="text" required value={newTemplate.name} onChange={(e) => setNewTemplate({...newTemplate, name: e.target.value})} className="form-input" placeholder="Welcome Email" />
+                    </div>
+                    
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Layout Theme</label>
+                      <select value={newTemplate.layout} onChange={(e) => setNewTemplate({...newTemplate, layout: e.target.value})} className="form-select">
+                        <option value="professional">🔵 Professional Newsletter</option>
+                        <option value="academic">🟡 Academic Announcement</option>
+                        <option value="modern">🟣 Modern Gradient</option>
+                        <option value="dark">⚫ Dark Luxury</option>
+                        <option value="warm">🟠 Warm Corporate</option>
+                        <option value="plain">⬜ Plain Text</option>
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Email Subject Line *</label>
+                      <input id="template-subject" type="text" required value={newTemplate.subject} onChange={(e) => setNewTemplate({...newTemplate, subject: e.target.value})} className="form-input" placeholder="Welcome to EdMentor Career Programs!" />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-700">Template Body (HTML/Text) *</label>
+                      <textarea id="template-body" required value={newTemplate.body} onChange={(e) => setNewTemplate({...newTemplate, body: e.target.value})} className="form-input font-mono" rows="8" placeholder="Hi {{name}},\n\nWelcome to EdMentor..." />
+                    </div>
+
+                    {/* Placeholder panel */}
+                    <div className="flex flex-col gap-1">
+                      <label className="font-semibold text-slate-600 text-[10px] uppercase tracking-wider">Clickable Dynamic Tags</label>
+                      <div className="flex flex-wrap gap-1.5 mt-1">
+                        {[
+                          { tag: '{{name}}', label: 'Student Name' },
+                          { tag: '{{email}}', label: 'Student Email' },
+                          { tag: '{{program}}', label: 'Program' },
+                          { tag: '{{batch}}', label: 'Batch' },
+                          { tag: '{{total_fees}}', label: 'Total Fees' },
+                          { tag: '{{amount_paid}}', label: 'Amount Paid' },
+                          { tag: '{{pending_amount}}', label: 'Pending Amount' },
+                          { tag: '{{sender_name}}', label: 'Sender Name' }
+                        ].map(item => (
+                          <button
+                            type="button"
+                            key={item.tag}
+                            onClick={() => {
+                              const textarea = document.getElementById('template-body');
+                              if (textarea) {
+                                const start = textarea.selectionStart;
+                                const end = textarea.selectionEnd;
+                                const text = textarea.value;
+                                const before = text.substring(0, start);
+                                const after = text.substring(end, text.length);
+                                const newBody = before + item.tag + after;
+                                setNewTemplate({ ...newTemplate, body: newBody });
+                                setTimeout(() => {
+                                  textarea.focus();
+                                  textarea.setSelectionRange(start + item.tag.length, start + item.tag.length);
+                                }, 50);
+                              } else {
+                                setNewTemplate({ ...newTemplate, body: newTemplate.body + item.tag });
+                              }
+                            }}
+                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded text-[10px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Live Responsive Layout Preview */}
+                  <div className="border border-slate-250 rounded-xl overflow-hidden bg-slate-50 flex flex-col h-full shadow-inner">
+                    <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      <span>Live Layout Preview (Sandbox Mode)</span>
+                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold capitalize ${
+                        newTemplate.layout === 'professional' ? 'bg-blue-100 text-blue-700' :
+                        newTemplate.layout === 'academic' ? 'bg-amber-100 text-amber-700' :
+                        newTemplate.layout === 'modern' ? 'bg-purple-100 text-purple-700' :
+                        newTemplate.layout === 'dark' ? 'bg-zinc-800 text-cyan-400' :
+                        newTemplate.layout === 'warm' ? 'bg-orange-100 text-orange-700' :
+                        'bg-slate-200 text-slate-600'
+                      }`}>
+                        {newTemplate.layout}
+                      </span>
+                    </div>
+                    <iframe
+                      title="Template Live Preview"
+                      srcDoc={getTemplatePreviewHtml()}
+                      className="w-full flex-1 border-0 bg-slate-50"
+                      sandbox="allow-same-origin"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 border-t border-slate-100 pt-3 mt-1 text-xs">
+                  <button type="button" onClick={() => setTemplateModalOpen(false)} className="px-4 py-2 border border-slate-250 hover:bg-slate-50 rounded-lg font-bold text-slate-700 cursor-pointer">Cancel</button>
+                  <button type="submit" className="btn-primary">Publish Template</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Campaign Modal */}
+          {campaignModalOpen && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleLaunchCampaign} className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="text-sm font-bold text-slate-800">Launch Bulk Emailer</h3>
+                  <button type="button" onClick={() => setCampaignModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">Campaign Name</label>
+                  <input type="text" required value={newCampaign.campaignName} onChange={(e) => setNewCampaign({...newCampaign, campaignName: e.target.value})} className="form-input" placeholder="June Cohort Announcement" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">Outreach Email Template</label>
+                  <select required value={newCampaign.templateId} onChange={(e) => setNewCampaign({...newCampaign, templateId: e.target.value})} className="form-select">
+                    <option value="">Select template...</option>
+                    {templates.map(t => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Filter Group</label>
+                    <select 
+                      value={newCampaign.filterType} 
+                      onChange={(e) => {
+                        const type = e.target.value;
+                        let defaultVal = 'Interested';
+                        if (type === 'program') {
+                          const uniqueProgs = Array.from(new Set(customers.map(c => c.programPurchased).filter(Boolean)));
+                          defaultVal = uniqueProgs[0] || 'Full Stack Web Development';
+                        } else if (type === 'batch') {
+                          const uniqueBatches = Array.from(new Set(customers.map(c => c.batch).filter(Boolean)));
+                          defaultVal = uniqueBatches[0] || 'Batch-A';
+                        }
+                        setNewCampaign({...newCampaign, filterType: type, filterValue: defaultVal});
+                      }} 
+                      className="form-select"
+                    >
+                      <option value="leadStatus">Lead status</option>
+                      <option value="program">Student Program</option>
+                      <option value="batch">Student Batch</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Filter Match Value</label>
+                    {newCampaign.filterType === 'leadStatus' ? (
+                      <select 
+                        value={newCampaign.filterValue} 
+                        onChange={(e) => setNewCampaign({...newCampaign, filterValue: e.target.value})} 
+                        className="form-select"
+                      >
+                        <option value="New">New</option>
+                        <option value="Contacted">Contacted</option>
+                        <option value="Interested">Interested</option>
+                        <option value="Negotiation">Negotiation</option>
+                        <option value="Converted">Converted</option>
+                        <option value="Lost">Lost</option>
+                      </select>
+                    ) : newCampaign.filterType === 'program' ? (
+                      <select 
+                        value={newCampaign.filterValue} 
+                        onChange={(e) => setNewCampaign({...newCampaign, filterValue: e.target.value})} 
+                        className="form-select"
+                      >
+                        {Array.from(new Set(customers.map(c => c.programPurchased).filter(Boolean))).length > 0 ? (
+                          Array.from(new Set(customers.map(c => c.programPurchased).filter(Boolean))).map(prog => (
+                            <option key={prog} value={prog}>{prog}</option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="Full Stack Web Development">Full Stack Web Development</option>
+                            <option value="Artificial Intelligence & ML">Artificial Intelligence & ML</option>
+                            <option value="Data Analytics">Data Analytics</option>
+                          </>
+                        )}
+                      </select>
+                    ) : (
+                      <select 
+                        value={newCampaign.filterValue} 
+                        onChange={(e) => setNewCampaign({...newCampaign, filterValue: e.target.value})} 
+                        className="form-select"
+                      >
+                        {Array.from(new Set(customers.map(c => c.batch).filter(Boolean))).length > 0 ? (
+                          Array.from(new Set(customers.map(c => c.batch).filter(Boolean))).map(b => (
+                            <option key={b} value={b}>{b}</option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="Batch-A-FSWD">Batch-A-FSWD</option>
+                            <option value="Batch-A">Batch-A</option>
+                            <option value="Batch-B">Batch-B</option>
+                            <option value="Batch-C">Batch-C</option>
+                          </>
+                        )}
+                      </select>
+                    )}
+                  </div>
+                </div>
+                <button type="submit" className="btn-primary mt-2">Dispatch Campaign</button>
+              </form>
+            </div>
+          )}
+
+          {/* Manual Log Touchpoint Modal inside Comms Tab */}
+          {commLogModalOpen && (
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleCreateCommLog} className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="text-sm font-bold text-slate-800">Log Interaction Touchpoint</h3>
+                  <button type="button" onClick={() => setCommLogModalOpen(false)} className="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">Target Pipeline Group</label>
+                  <select
+                    value={newCommLog.targetType}
+                    onChange={(e) => setNewCommLog({...newCommLog, targetType: e.target.value, leadId: '', customerId: '', recipientEmail: '', recipientPhone: ''})}
+                    className="form-select"
+                  >
+                    <option value="lead">Sales Lead</option>
+                    <option value="customer">Enrolled Customer</option>
+                  </select>
+                </div>
+                {newCommLog.targetType === 'lead' ? (
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Select Lead</label>
+                    <select
+                      required
+                      value={newCommLog.leadId}
+                      onChange={(e) => {
+                        const selectedLead = leads.find(l => String(l.id) === e.target.value);
+                        setNewCommLog({
+                          ...newCommLog,
+                          leadId: e.target.value,
+                          recipientEmail: selectedLead ? selectedLead.email : '',
+                          recipientPhone: selectedLead ? selectedLead.phone : ''
+                        });
+                      }}
+                      className="form-select"
+                    >
+                      <option value="">Choose lead...</option>
+                      {leads.map(l => (
+                        <option key={l.id} value={l.id}>{l.name} ({l.status})</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Select Customer</label>
+                    <select
+                      required
+                      value={newCommLog.customerId}
+                      onChange={(e) => {
+                        const selectedCust = customers.find(c => String(c.id) === e.target.value);
+                        setNewCommLog({
+                          ...newCommLog,
+                          customerId: e.target.value,
+                          recipientEmail: selectedCust ? selectedCust.email : '',
+                          recipientPhone: selectedCust ? selectedCust.phone : ''
+                        });
+                      }}
+                      className="form-select"
+                    >
+                      <option value="">Choose customer...</option>
+                      {customers.map(c => (
+                        <option key={c.id} value={c.id}>{c.name} ({c.programPurchased})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Channel</label>
+                    <select
+                      value={newCommLog.channel}
+                      onChange={(e) => setNewCommLog({...newCommLog, channel: e.target.value})}
+                      className="form-select"
+                    >
+                      <option value="Call">Phone Call</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Email">Email</option>
+                      <option value="Meeting">Meeting</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="font-semibold text-slate-700">Duration (seconds)</label>
+                    <input
+                      type="number"
+                      value={newCommLog.duration}
+                      onChange={(e) => setNewCommLog({...newCommLog, duration: e.target.value})}
+                      className="form-input"
+                      placeholder="60"
+                    />
+                  </div>
+                </div>
+                {newCommLog.channel === 'Email' && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <input
+                      type="checkbox"
+                      id="salesSendActualEmailCommsTab"
+                      checked={newCommLog.sendActualEmail || false}
+                      onChange={(e) => setNewCommLog({...newCommLog, sendActualEmail: e.target.checked})}
+                      className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 border-slate-300 cursor-pointer"
+                    />
+                    <label htmlFor="salesSendActualEmailCommsTab" className="font-semibold text-slate-700 cursor-pointer select-none">
+                      Send actual email via Resend
+                    </label>
+                  </div>
+                )}
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">Subject / Purpose</label>
+                  <input
+                    type="text"
+                    required
+                    value={newCommLog.subject}
+                    onChange={(e) => setNewCommLog({...newCommLog, subject: e.target.value})}
+                    className="form-input"
+                    placeholder="Brief objective summary..."
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="font-semibold text-slate-700">Detailed Notes</label>
+                  <textarea
+                    required
+                    value={newCommLog.notes}
+                    onChange={(e) => setNewCommLog({...newCommLog, notes: e.target.value})}
+                    className="form-input"
+                    rows="3"
+                    placeholder="Provide details about the conversation..."
+                  />
+                </div>
+                <button type="submit" className="btn-primary mt-2">Log Touchpoint</button>
+              </form>
+            </div>
+          )}
         </div>
       )}
 

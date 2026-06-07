@@ -237,9 +237,10 @@ export const getFollowUps = async (req, res) => {
       .sort({ followUpDate: 1 });
 
     const formatted = followUps.map(f => {
-      const obj = f.toObject();
+      const obj = f.toObject({ virtuals: true });
       return {
         ...obj,
+        id: obj._id,
         lead: obj.leadId
       };
     });

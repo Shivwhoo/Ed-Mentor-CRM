@@ -26,7 +26,9 @@ const followUpSchema = new mongoose.Schema({
     required: true
   }
 }, {
-  timestamps: true
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
 });
 
 const FollowUp = mongoose.model('FollowUp', followUpSchema);
