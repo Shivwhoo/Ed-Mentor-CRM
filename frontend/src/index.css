@@ -116,3 +116,45 @@ h1, h2, h3, h4, h5, h6 {
   background-color: rgba(37, 99, 235, 0.03);
   border-style: dashed;
 }
+
+/* Print Styles for Invoice Generator */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  /* Hide the rest of the application layout, sidebar, headers, scrollbars, etc. */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Make sure the invoice print area is visible and spans full-width at top-left */
+  #invoice-print-area,
+  #invoice-print-area * {
+    visibility: visible;
+  }
+  
+  #invoice-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 30px !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    z-index: 999999 !important;
+  }
+
+  /* Specific elements in modal toolbar or other wrappers that shouldn't print */
+  .no-print {
+    display: none !important;
+  }
+}
+

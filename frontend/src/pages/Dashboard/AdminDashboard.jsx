@@ -31,9 +31,9 @@ const AdminDashboard = ({ activeTab }) => {
   const [newCommLog, setNewCommLog] = useState({ targetType: 'lead', leadId: '', customerId: '', channel: 'Call', subject: 'Admin Touchpoint', notes: '', duration: '', recipientEmail: '', recipientPhone: '', sendActualEmail: false });
 
   // Stats summaries
-  const [salesReport, setSalesReport] = useState({ leadSources: [], conversionStages: [], revenue: {} });
-  const [supportReport, setSupportReport] = useState({ ticketCategories: [], avgResolutionTime: 0, engineerPerformance: [] });
-  const [businessReport, setBusinessReport] = useState({ revenueByProgram: [], monthlyRevenue: [], b2bContributions: [] });
+  const [salesReport, setSalesReport] = useState({ leadSources: [], conversionStages: [], revenue: {}, totalLeads: 0, convertedLeads: 0, conversionRate: 0, monthlyLeads: [], leadsByPriority: [] });
+  const [supportReport, setSupportReport] = useState({ ticketCategories: [], avgResolutionTime: 0, engineerPerformance: [], openTickets: 0, totalTickets: 0, ticketsByStatus: [] });
+  const [businessReport, setBusinessReport] = useState({ revenueByProgram: [], monthlyRevenue: [], b2bContributions: [], totalStudents: 0, activeStudents: 0, completedStudents: 0, totalCollected: 0, totalPending: 0, totalBilled: 0, b2bTotal: 0, paymentStatusBreakdown: [] });
 
   // Creation forms toggles
   const [userModalOpen, setUserModalOpen] = useState(false);
@@ -2118,174 +2118,7 @@ const AdminDashboard = ({ activeTab }) => {
             </div>
           )}
 
-          {/* Invoice Modal dialog */}
-          {invoiceModalOpen && invoiceData && (
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
-              <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-100 my-8">
-                {/* Modal toolbar */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{invoiceData.type === 'student' ? '🎓' : '🏢'}</span>
-                    <div>
-                      <p className="font-black text-slate-800 text-sm">{invoiceData.invoiceNumber}</p>
-                      <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{invoiceData.type === 'student' ? 'Student Fee Receipt' : 'B2B Contract Invoice'}</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => {
-                        const printContent = document.getElementById('invoice-print-area').innerHTML;
-                        const w = window.open('', '_blank');
-                        w.document.write(`<html><head><title>${invoiceData.invoiceNumber}</title><style>body{font-family:sans-serif;color:#111;padding:20px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border:1px solid #e5e7eb}th{background:#f8fafc;font-weight:600}@media print{.no-print{display:none}}</style></head><body>${printContent}</body></html>`);
-                        w.document.close();
-                        w.print();
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
-                    >🖨 Print / PDF</button>
-                    <button onClick={() => { setInvoiceModalOpen(false); setInvoiceData(null); }} className="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none cursor-pointer">✕</button>
-                  </div>
-                </div>
 
-                {/* Invoice Body */}
-                <div id="invoice-print-area" className="p-8 text-xs text-slate-700">
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-8">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white text-sm font-black">E</div>
-                        <span className="font-black text-slate-900 text-lg">EdMentor</span>
-                      </div>
-                      <p className="text-slate-400">Career Programs & Institutional Training</p>
-                      <p className="text-slate-400 mt-0.5">support@edmentor.in · edmentor.in</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-black text-slate-300 uppercase tracking-wider">INVOICE</p>
-                      <p className="font-bold text-slate-800 mt-1">{invoiceData.invoiceNumber}</p>
-                      <p className="text-slate-400 mt-0.5">Date: {invoiceData.invoiceDate}</p>
-                      {invoiceData.dueDate && invoiceData.dueDate !== 'N/A' && (
-                        <p className="text-amber-600 font-bold mt-0.5">Due: {invoiceData.dueDate}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Bill To */}
-                  <div className="bg-slate-50 rounded-xl p-4 mb-6">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">BILL TO</p>
-                    {invoiceData.type === 'student' ? (
-                      <div>
-                        <p className="font-black text-slate-900 text-sm">{invoiceData.student?.name}</p>
-                        <p className="text-slate-500 mt-0.5">{invoiceData.student?.email} · {invoiceData.student?.phone || 'No phone'}</p>
-                        <p className="text-slate-500 mt-0.5">Program: <strong>{invoiceData.student?.programPurchased}</strong> · Batch: <strong>{invoiceData.student?.batch}</strong></p>
-                        <p className="text-slate-500 mt-0.5">Enrolled: {invoiceData.student?.enrollmentDate ? new Date(invoiceData.student.enrollmentDate).toLocaleDateString('en-IN') : '—'}</p>
-                      </div>
-                    ) : (
-                      <div>
-                        <p className="font-black text-slate-900 text-sm">{invoiceData.org?.name}</p>
-                        <p className="text-slate-500 mt-0.5">{invoiceData.org?.industry} · {invoiceData.org?.city}, {invoiceData.org?.country}</p>
-                        <p className="text-slate-500 mt-0.5">GST: <strong>{invoiceData.org?.gstNumber || 'Not Provided'}</strong></p>
-                        {invoiceData.org?.website && <p className="text-blue-600 mt-0.5">{invoiceData.org.website}</p>}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Items Table */}
-                  {invoiceData.type === 'student' ? (
-                    <div>
-                      <table className="w-full border-collapse mb-4">
-                        <thead>
-                          <tr className="bg-slate-800 text-white">
-                            <th className="p-2.5 text-left font-semibold">Description</th>
-                            <th className="p-2.5 text-right font-semibold">Amount</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-slate-100">
-                            <td className="p-2.5">
-                              <p className="font-semibold text-slate-800">{invoiceData.student?.programPurchased} – Course Fees</p>
-                              <p className="text-slate-400 text-[10px] mt-0.5">Batch: {invoiceData.student?.batch}</p>
-                            </td>
-                            <td className="p-2.5 text-right font-bold text-slate-800">₹{(invoiceData.summary?.totalFees || 0).toLocaleString('en-IN')}</td>
-                          </tr>
-                        </tbody>
-                        <tfoot>
-                          <tr className="bg-slate-50">
-                            <td className="p-2.5 font-semibold">Amount Paid</td>
-                            <td className="p-2.5 text-right font-bold text-emerald-600">₹{(invoiceData.summary?.amountPaid || 0).toLocaleString('en-IN')}</td>
-                          </tr>
-                          <tr className="bg-amber-50">
-                            <td className="p-2.5 font-bold text-amber-800">Balance Due</td>
-                            <td className="p-2.5 text-right font-black text-amber-700 text-base">₹{(invoiceData.summary?.pendingAmount || 0).toLocaleString('en-IN')}</td>
-                          </tr>
-                        </tfoot>
-                      </table>
-
-                      {/* Payment History */}
-                      {(invoiceData.payments || []).length > 0 && (
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2 mt-4">PAYMENT HISTORY</p>
-                          <table className="w-full border-collapse">
-                            <thead>
-                              <tr className="bg-slate-100 text-slate-600">
-                                <th className="p-2 text-left font-semibold text-[10px]">Date</th>
-                                <th className="p-2 text-left font-semibold text-[10px]">Method</th>
-                                <th className="p-2 text-left font-semibold text-[10px]">Notes</th>
-                                <th className="p-2 text-right font-semibold text-[10px]">Amount</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {invoiceData.payments.map((p, i) => (
-                                <tr key={i} className="border-b border-slate-50">
-                                  <td className="p-2">{new Date(p.paymentDate).toLocaleDateString('en-IN')}</td>
-                                  <td className="p-2">{p.paymentMethod || '—'}</td>
-                                  <td className="p-2 text-slate-400">{p.notes || '—'}</td>
-                                  <td className="p-2 text-right font-bold text-emerald-600">₹{Number(p.amountPaid).toLocaleString('en-IN')}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <table className="w-full border-collapse mb-4">
-                      <thead>
-                        <tr className="bg-slate-800 text-white">
-                          <th className="p-2.5 text-left font-semibold">Description</th>
-                          <th className="p-2.5 text-right font-semibold">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="border-b border-slate-100">
-                          <td className="p-2.5 font-semibold text-slate-800">Corporate Training Contract</td>
-                          <td className="p-2.5 text-right font-bold">₹{(invoiceData.summary?.contractValue || 0).toLocaleString('en-IN')}</td>
-                        </tr>
-                        <tr className="border-b border-slate-100 bg-slate-50">
-                          <td className="p-2.5 text-slate-500">GST Amount</td>
-                          <td className="p-2.5 text-right text-slate-500">₹{(invoiceData.summary?.gstAmount || 0).toLocaleString('en-IN')}</td>
-                        </tr>
-                      </tbody>
-                      <tfoot>
-                        <tr className="bg-indigo-50">
-                          <td className="p-2.5 font-black text-indigo-800">Total Payable (incl. GST)</td>
-                          <td className="p-2.5 text-right font-black text-indigo-700 text-base">₹{(invoiceData.summary?.totalWithGst || 0).toLocaleString('en-IN')}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  )}
-
-                  {/* Status Badge */}
-                  <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
-                    <p className="text-[9px] text-slate-300 uppercase tracking-wider">Thank you for choosing EdMentor Career Programs</p>
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      invoiceData.summary?.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
-                      invoiceData.summary?.paymentStatus === 'Partially Paid' ? 'bg-amber-100 text-amber-700' :
-                      'bg-red-100 text-red-700'
-                    }`}>{invoiceData.summary?.paymentStatus}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Manual Log Touchpoint Modal */}
           {commLogModalOpen && (
@@ -2447,7 +2280,7 @@ const AdminDashboard = ({ activeTab }) => {
                   { label: 'Active Students', value: businessReport.activeStudents || 0, color: 'from-emerald-500 to-teal-500', icon: '🎓' },
                   { label: 'Total Leads', value: salesReport.totalLeads || 0, color: 'from-violet-500 to-purple-600', icon: '🎯' },
                   { label: 'Leads Converted', value: salesReport.convertedLeads || 0, color: 'from-green-500 to-emerald-600', icon: '✅' },
-                  { label: 'Conversion Rate', value: `${salesReport.conversionRate || 0}%`, color: 'from-cyan-500 to-blue-500', icon: '📈' },
+                  { label: 'Avg Ticket Resolution', value: `${supportReport.avgResolutionTime || 0} mins`, color: 'from-cyan-500 to-blue-500', icon: '⏱️' },
                   { label: 'Open Tickets', value: supportReport.openTickets || 0, color: 'from-rose-500 to-red-600', icon: '🎫' },
                   { label: 'B2B Contract Value', value: `₹${(businessReport.b2bTotal || 0).toLocaleString('en-IN')}`, color: 'from-indigo-500 to-violet-600', icon: '🏢' },
                 ].map((kpi, i) => (
@@ -3185,6 +3018,171 @@ const AdminDashboard = ({ activeTab }) => {
 
             <button type="submit" className="btn-primary mt-2">Register Student Profile</button>
           </form>
+        </div>
+      )}
+
+      {/* Invoice Modal dialog */}
+      {invoiceModalOpen && invoiceData && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-100 my-8">
+            {/* Modal toolbar */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 no-print">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">{invoiceData.type === 'student' ? '🎓' : '🏢'}</span>
+                <div>
+                  <p className="font-black text-slate-800 text-sm">{invoiceData.invoiceNumber}</p>
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{invoiceData.type === 'student' ? 'Student Fee Receipt' : 'B2B Contract Invoice'}</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    window.print();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                >🖨 Print / PDF</button>
+                <button onClick={() => { setInvoiceModalOpen(false); setInvoiceData(null); }} className="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none cursor-pointer">✕</button>
+              </div>
+            </div>
+
+            {/* Invoice Body */}
+            <div id="invoice-print-area" className="p-8 text-xs text-slate-700">
+              {/* Header */}
+              <div className="flex items-start justify-between mb-8">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white text-sm font-black">E</div>
+                    <span className="font-black text-slate-900 text-lg">EdMentor</span>
+                  </div>
+                  <p className="text-slate-400">Career Programs & Institutional Training</p>
+                  <p className="text-slate-400 mt-0.5">support@edmentor.in · edmentor.in</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-2xl font-black text-slate-300 uppercase tracking-wider">INVOICE</p>
+                  <p className="font-bold text-slate-800 mt-1">{invoiceData.invoiceNumber}</p>
+                  <p className="text-slate-400 mt-0.5">Date: {invoiceData.invoiceDate}</p>
+                  {invoiceData.dueDate && invoiceData.dueDate !== 'N/A' && (
+                    <p className="text-amber-600 font-bold mt-0.5">Due: {invoiceData.dueDate}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Bill To */}
+              <div className="bg-slate-50 rounded-xl p-4 mb-6">
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">BILL TO</p>
+                {invoiceData.type === 'student' ? (
+                  <div>
+                    <p className="font-black text-slate-900 text-sm">{invoiceData.student?.name}</p>
+                    <p className="text-slate-500 mt-0.5">{invoiceData.student?.email} · {invoiceData.student?.phone || 'No phone'}</p>
+                    <p className="text-slate-500 mt-0.5">Program: <strong>{invoiceData.student?.programPurchased}</strong> · Batch: <strong>{invoiceData.student?.batch}</strong></p>
+                    <p className="text-slate-500 mt-0.5">Enrolled: {invoiceData.student?.enrollmentDate ? new Date(invoiceData.student.enrollmentDate).toLocaleDateString('en-IN') : '—'}</p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="font-black text-slate-900 text-sm">{invoiceData.org?.name}</p>
+                    <p className="text-slate-500 mt-0.5">{invoiceData.org?.industry} · {invoiceData.org?.city}, {invoiceData.org?.country}</p>
+                    <p className="text-slate-500 mt-0.5">GST: <strong>{invoiceData.org?.gstNumber || 'Not Provided'}</strong></p>
+                    {invoiceData.org?.website && <p className="text-blue-600 mt-0.5">{invoiceData.org.website}</p>}
+                  </div>
+                )}
+              </div>
+
+              {/* Items Table */}
+              {invoiceData.type === 'student' ? (
+                <div>
+                  <table className="w-full border-collapse mb-4">
+                    <thead>
+                      <tr className="bg-slate-800 text-white">
+                        <th className="p-2.5 text-left font-semibold">Description</th>
+                        <th className="p-2.5 text-right font-semibold">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-b border-slate-100">
+                        <td className="p-2.5">
+                          <p className="font-semibold text-slate-800">{invoiceData.student?.programPurchased} – Course Fees</p>
+                          <p className="text-slate-400 text-[10px] mt-0.5">Batch: {invoiceData.student?.batch}</p>
+                        </td>
+                        <td className="p-2.5 text-right font-bold text-slate-800">₹{(invoiceData.summary?.totalFees || 0).toLocaleString('en-IN')}</td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-slate-50">
+                        <td className="p-2.5 font-semibold">Amount Paid</td>
+                        <td className="p-2.5 text-right font-bold text-emerald-600">₹{(invoiceData.summary?.amountPaid || 0).toLocaleString('en-IN')}</td>
+                      </tr>
+                      <tr className="bg-amber-50">
+                        <td className="p-2.5 font-bold text-amber-800">Balance Due</td>
+                        <td className="p-2.5 text-right font-black text-amber-700 text-base">₹{(invoiceData.summary?.pendingAmount || 0).toLocaleString('en-IN')}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+
+                  {/* Payment History */}
+                  {(invoiceData.payments || []).length > 0 && (
+                    <div>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2 mt-4">PAYMENT HISTORY</p>
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-600">
+                            <th className="p-2 text-left font-semibold text-[10px]">Date</th>
+                            <th className="p-2 text-left font-semibold text-[10px]">Method</th>
+                            <th className="p-2 text-left font-semibold text-[10px]">Notes</th>
+                            <th className="p-2 text-right font-semibold text-[10px]">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {invoiceData.payments.map((p, i) => (
+                            <tr key={i} className="border-b border-slate-50">
+                              <td className="p-2">{new Date(p.paymentDate).toLocaleDateString('en-IN')}</td>
+                              <td className="p-2">{p.paymentMethod || '—'}</td>
+                              <td className="p-2 text-slate-400">{p.notes || '—'}</td>
+                              <td className="p-2 text-right font-bold text-emerald-600">₹{Number(p.amountPaid).toLocaleString('en-IN')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <table className="w-full border-collapse mb-4">
+                  <thead>
+                    <tr className="bg-slate-800 text-white">
+                      <th className="p-2.5 text-left font-semibold">Description</th>
+                      <th className="p-2.5 text-right font-semibold">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-slate-100">
+                      <td className="p-2.5 font-semibold text-slate-800">Corporate Training Contract</td>
+                      <td className="p-2.5 text-right font-bold">₹{(invoiceData.summary?.contractValue || 0).toLocaleString('en-IN')}</td>
+                    </tr>
+                    <tr className="border-b border-slate-100 bg-slate-50">
+                      <td className="p-2.5 text-slate-500">GST Amount</td>
+                      <td className="p-2.5 text-right text-slate-500">₹{(invoiceData.summary?.gstAmount || 0).toLocaleString('en-IN')}</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-indigo-50">
+                      <td className="p-2.5 font-black text-indigo-800">Total Payable (incl. GST)</td>
+                      <td className="p-2.5 text-right font-black text-indigo-700 text-base">₹{(invoiceData.summary?.totalWithGst || 0).toLocaleString('en-IN')}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+
+              {/* Status Badge */}
+              <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-100">
+                <p className="text-[9px] text-slate-300 uppercase tracking-wider">Thank you for choosing EdMentor Career Programs</p>
+                <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  invoiceData.summary?.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
+                  invoiceData.summary?.paymentStatus === 'Partially Paid' ? 'bg-amber-100 text-amber-700' :
+                  'bg-red-100 text-red-700'
+                }`}>{invoiceData.summary?.paymentStatus}</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
