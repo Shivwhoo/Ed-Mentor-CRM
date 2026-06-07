@@ -994,7 +994,7 @@ const AdminDashboard = ({ activeTab }) => {
               </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-b border-slate-100 hover:bg-slate-50/50">
+                  <tr key={u.id || u._id} className="border-b border-slate-100 hover:bg-slate-50/50">
                     <td className="p-4">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-800">{u.name}</span>
@@ -1020,14 +1020,14 @@ const AdminDashboard = ({ activeTab }) => {
                     </td>
                     <td className="p-4 text-right flex items-center justify-end gap-2">
                       <button
-                        onClick={() => viewUserStats(u.id)}
+                        onClick={() => viewUserStats(u.id || u._id)}
                         className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 focus:outline-none cursor-pointer"
                         title="View Telemetry Dashboard"
                       >
                         <Eye size={14} />
                       </button>
                       <button
-                        onClick={() => toggleUserStatus(u.id, u.status)}
+                        onClick={() => toggleUserStatus(u.id || u._id, u.status)}
                         className="px-2.5 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 text-[10px] font-bold focus:outline-none cursor-pointer"
                       >
                         {u.status === 'active' ? 'Suspend' : 'Activate'}
@@ -1160,7 +1160,7 @@ const AdminDashboard = ({ activeTab }) => {
                 >
                   <option value="">Select Salesperson...</option>
                   {users.filter(u => u.role === 'sales').map(u => (
-                    <option key={u.id} value={u.id}>{u.name}</option>
+                    <option key={u.id || u._id} value={u.id || u._id}>{u.name}</option>
                   ))}
                 </select>
                 <button type="submit" className="btn-primary py-1.5 text-[11px] font-bold">Assign Selected</button>
@@ -1323,7 +1323,7 @@ const AdminDashboard = ({ activeTab }) => {
                   >
                     <option value="">Select salesperson...</option>
                     {users.filter(u => u.role === 'sales').map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
+                      <option key={u.id || u._id} value={u.id || u._id}>{u.name}</option>
                     ))}
                   </select>
                 </div>
@@ -1500,7 +1500,7 @@ const AdminDashboard = ({ activeTab }) => {
                   >
                     <option value="">Select engineer...</option>
                     {users.filter(u => u.role === 'support').map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
+                      <option key={u.id || u._id} value={u.id || u._id}>{u.name}</option>
                     ))}
                   </select>
                 </div>
@@ -1586,7 +1586,7 @@ const AdminDashboard = ({ activeTab }) => {
                   >
                     <option value="">Leave Unassigned...</option>
                     {users.filter(u => u.role === 'support').map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
+                      <option key={u.id || u._id} value={u.id || u._id}>{u.name}</option>
                     ))}
                   </select>
                 </div>

@@ -374,7 +374,7 @@ const SupportDashboard = ({ activeTab }) => {
                   >
                     <option value="">Leave Unassigned...</option>
                     {supportUsers.filter(u => u.role === 'support').map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
+                      <option key={u.id || u._id} value={u.id || u._id}>{u.name}</option>
                     ))}
                   </select>
                 </div>
