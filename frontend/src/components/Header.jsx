@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Bell, CheckSquare, ShieldAlert, Info } from 'lucide-react';
 
-const Header = ({ activeTab }) => {
+const Header = ({ activeTab, toggleSidebar }) => {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -62,11 +62,23 @@ const Header = ({ activeTab }) => {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between z-10 relative">
-      {/* Title */}
-      <h2 className="text-lg font-bold text-slate-800 font-display tracking-tight">
-        {getTabTitle()}
-      </h2>
+    <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between z-10 relative">
+      <div className="flex items-center gap-3">
+        {/* Hamburger button on mobile */}
+        <button
+          onClick={toggleSidebar}
+          className="p-2 -ml-2 rounded-lg hover:bg-slate-100 text-slate-600 md:hidden focus:outline-none cursor-pointer"
+        >
+          <svg className="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        {/* Title */}
+        <h2 className="text-md md:text-lg font-bold text-slate-800 font-display tracking-tight truncate">
+          {getTabTitle()}
+        </h2>
+      </div>
 
       {/* Action tray */}
       <div className="flex items-center gap-6">

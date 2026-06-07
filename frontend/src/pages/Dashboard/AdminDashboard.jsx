@@ -2275,23 +2275,21 @@ const AdminDashboard = ({ activeTab }) => {
             <div className="flex flex-col gap-6">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                  { label: 'Total Revenue Collected', value: `₹${(businessReport.totalCollected || 0).toLocaleString('en-IN')}`, color: 'from-blue-500 to-blue-600', icon: '💰' },
-                  { label: 'Pending Fees', value: `₹${(businessReport.totalPending || 0).toLocaleString('en-IN')}`, color: 'from-amber-500 to-orange-500', icon: '⏳' },
-                  { label: 'Active Students', value: businessReport.activeStudents || 0, color: 'from-emerald-500 to-teal-500', icon: '🎓' },
-                  { label: 'Total Leads', value: salesReport.totalLeads || 0, color: 'from-violet-500 to-purple-600', icon: '🎯' },
-                  { label: 'Leads Converted', value: salesReport.convertedLeads || 0, color: 'from-green-500 to-emerald-600', icon: '✅' },
-                  { label: 'Avg Ticket Resolution', value: `${supportReport.avgResolutionTime || 0} mins`, color: 'from-cyan-500 to-blue-500', icon: '⏱️' },
-                  { label: 'Open Tickets', value: supportReport.openTickets || 0, color: 'from-rose-500 to-red-600', icon: '🎫' },
-                  { label: 'B2B Contract Value', value: `₹${(businessReport.b2bTotal || 0).toLocaleString('en-IN')}`, color: 'from-indigo-500 to-violet-600', icon: '🏢' },
+                  { label: 'Total Revenue Collected', value: `₹${(businessReport.totalCollected || 0).toLocaleString('en-IN')}`, borderColor: 'border-blue-600', icon: '💰' },
+                  { label: 'Pending Fees', value: `₹${(businessReport.totalPending || 0).toLocaleString('en-IN')}`, borderColor: 'border-amber-600', icon: '⏳' },
+                  { label: 'Active Students', value: businessReport.activeStudents || 0, borderColor: 'border-emerald-600', icon: '🎓' },
+                  { label: 'Total Leads', value: salesReport.totalLeads || 0, borderColor: 'border-slate-500', icon: '🎯' },
+                  { label: 'Leads Converted', value: salesReport.convertedLeads || 0, borderColor: 'border-emerald-600', icon: '✅' },
+                  { label: 'Avg Ticket Resolution', value: `${supportReport.avgResolutionTime || 0} mins`, borderColor: 'border-blue-600', icon: '⏱️' },
+                  { label: 'Open Tickets', value: supportReport.openTickets || 0, borderColor: 'border-rose-600', icon: '🎫' },
+                  { label: 'B2B Contract Value', value: `₹${(businessReport.b2bTotal || 0).toLocaleString('en-IN')}`, borderColor: 'border-blue-600', icon: '🏢' },
                 ].map((kpi, i) => (
-                  <div key={i} className="rounded-xl overflow-hidden shadow-sm border border-slate-100">
-                    <div className={`bg-gradient-to-br ${kpi.color} p-4 flex items-center justify-between`}>
-                      <span className="text-2xl">{kpi.icon}</span>
-                      <span className="text-white font-black text-xl leading-none">{kpi.value}</span>
+                  <div key={i} className={`glass-panel p-4 flex flex-col justify-between border-l-4 ${kpi.borderColor} rounded-lg bg-white shadow-sm`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold text-slate-550 uppercase tracking-wider">{kpi.label}</p>
+                      <span className="text-md opacity-80">{kpi.icon}</span>
                     </div>
-                    <div className="bg-white px-3 py-2">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{kpi.label}</p>
-                    </div>
+                    <p className="text-md font-black text-slate-900 mt-2 leading-none">{kpi.value}</p>
                   </div>
                 ))}
               </div>
@@ -2299,18 +2297,18 @@ const AdminDashboard = ({ activeTab }) => {
               {/* Revenue by program bars */}
               <div className="glass-panel p-5 rounded-xl">
                 <h4 className="font-bold text-slate-800 mb-4 uppercase tracking-wider text-[11px]">Revenue by Program</h4>
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   {(businessReport.revenueByProgram || []).map((prog, i) => {
                     const maxRev = Math.max(...(businessReport.revenueByProgram || []).map(p => p.revenue), 1);
                     return (
-                      <div key={i} className="flex items-center gap-3">
-                        <span className="w-44 text-[10px] font-semibold text-slate-600 truncate shrink-0">{prog.programPurchased}</span>
-                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
-                          <div className="h-full rounded-md bg-gradient-to-r from-blue-500 to-indigo-600 transition-all"
+                      <div key={i} className="flex flex-col gap-1.5">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-650">
+                          <span>{prog.programPurchased}</span>
+                          <span>₹{prog.revenue.toLocaleString('en-IN')} ({prog.enrollmentCount} students)</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden relative">
+                          <div className="h-full rounded-full bg-blue-600 transition-all"
                             style={{ width: `${Math.round((prog.revenue / maxRev) * 100)}%` }} />
-                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">
-                            ₹{prog.revenue.toLocaleString('en-IN')} ({prog.enrollmentCount} students)
-                          </span>
                         </div>
                       </div>
                     );
@@ -2325,16 +2323,17 @@ const AdminDashboard = ({ activeTab }) => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Lead Source Performance</h4>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3.5">
                   {(salesReport.leadSources || []).map((ls, i) => {
                     const maxC = Math.max(...(salesReport.leadSources || []).map(s => s.count), 1);
-                    const colors = ['from-violet-500 to-purple-600','from-blue-500 to-indigo-600','from-cyan-500 to-blue-500','from-emerald-500 to-teal-600','from-amber-500 to-orange-500','from-rose-500 to-red-600'];
                     return (
-                      <div key={i} className="flex items-center gap-3">
-                        <span className="w-24 text-[10px] font-semibold text-slate-600 truncate shrink-0">{ls.source}</span>
-                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
-                          <div className={`h-full rounded-md bg-gradient-to-r ${colors[i % colors.length]}`} style={{ width: `${Math.round((ls.count / maxC) * 100)}%` }} />
-                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">{ls.count} leads</span>
+                      <div key={i} className="flex flex-col gap-1.5">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-655">
+                          <span>{ls.source}</span>
+                          <span>{ls.count} leads</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden relative">
+                          <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.round((ls.count / maxC) * 100)}%` }} />
                         </div>
                       </div>
                     );
@@ -2344,18 +2343,20 @@ const AdminDashboard = ({ activeTab }) => {
 
               <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Pipeline Funnel</h4>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3.5">
                   {(salesReport.conversionStages || []).map((cs, i) => {
                     const total = (salesReport.totalLeads || 1);
                     const pct = Math.round((cs.count / total) * 100);
-                    const stageColors = { 'New': 'bg-slate-400', 'Contacted': 'bg-blue-500', 'Interested': 'bg-indigo-500', 'Negotiation': 'bg-violet-500', 'Converted': 'bg-emerald-500', 'Lost': 'bg-red-400' };
+                    const stageColors = { 'New': 'bg-slate-450', 'Contacted': 'bg-blue-500', 'Interested': 'bg-blue-600', 'Negotiation': 'bg-amber-600', 'Converted': 'bg-emerald-600', 'Lost': 'bg-rose-600' };
                     return (
-                      <div key={i} className="flex items-center gap-3">
-                        <span className="w-24 text-[10px] font-semibold text-slate-600 shrink-0">{cs.status}</span>
-                        <div className="flex-1 bg-slate-100 h-4 rounded-sm overflow-hidden">
-                          <div className={`h-full ${stageColors[cs.status] || 'bg-slate-500'} transition-all`} style={{ width: `${pct}%` }} />
+                      <div key={i} className="flex flex-col gap-1.5">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-655">
+                          <span>{cs.status}</span>
+                          <span>{cs.count} leads ({pct}%)</span>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 w-16 text-right">{cs.count} ({pct}%)</span>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${stageColors[cs.status] || 'bg-slate-500'} transition-all`} style={{ width: `${pct}%` }} />
+                        </div>
                       </div>
                     );
                   })}
@@ -2364,14 +2365,14 @@ const AdminDashboard = ({ activeTab }) => {
 
               <div className="glass-panel p-5 rounded-xl flex flex-col gap-4 lg:col-span-2">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Monthly Lead Intake (Last 6 Months)</h4>
-                <div className="flex items-end gap-3 h-24">
+                <div className="flex items-end gap-3 h-24 mt-2">
                   {(salesReport.monthlyLeads || []).map((ml, i) => {
                     const maxC = Math.max(...(salesReport.monthlyLeads || []).map(m => m.count), 1);
                     const h = Math.round((ml.count / maxC) * 100);
                     return (
-                      <div key={i} className="flex flex-col items-center gap-1 flex-1">
-                        <span className="text-[9px] font-bold text-blue-700">{ml.count}</span>
-                        <div className="w-full bg-gradient-to-t from-blue-600 to-indigo-500 rounded-t-sm" style={{ height: `${h}%`, minHeight: '4px' }} />
+                      <div key={i} className="flex flex-col items-center gap-1.5 flex-1">
+                        <span className="text-[9px] font-bold text-blue-600">{ml.count}</span>
+                        <div className="w-full bg-blue-600 rounded-t" style={{ height: `${h}%`, minHeight: '4px' }} />
                         <span className="text-[8px] text-slate-500 text-center leading-tight">{ml.month}</span>
                       </div>
                     );
@@ -2387,30 +2388,32 @@ const AdminDashboard = ({ activeTab }) => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Ticket Categories</h4>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3.5">
                   {(supportReport.ticketCategories || []).map((cat, i) => {
                     const maxC = Math.max(...(supportReport.ticketCategories || []).map(c => c.count), 1);
                     return (
-                      <div key={i} className="flex items-center gap-2">
-                        <span className="w-20 text-[10px] font-semibold text-slate-600 truncate shrink-0">{cat.issueType}</span>
-                        <div className="flex-1 bg-slate-100 h-4 rounded overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-rose-500 to-red-600 rounded" style={{ width: `${Math.round((cat.count / maxC) * 100)}%` }} />
+                      <div key={i} className="flex flex-col gap-1.5">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-655">
+                          <span>{cat.issueType}</span>
+                          <span>{cat.count} ticket(s)</span>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 w-8 text-right">{cat.count}</span>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div className="h-full bg-rose-600 rounded-full" style={{ width: `${Math.round((cat.count / maxC) * 100)}%` }} />
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="glass-panel p-5 rounded-xl flex flex-col gap-3">
+              <div className="glass-panel p-5 rounded-xl flex flex-col gap-4">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Resolution Metrics</h4>
                 <div className="flex flex-col gap-3 mt-1">
-                  <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 text-center">
+                  <div className="border border-blue-200 rounded-lg p-4 text-center bg-white shadow-sm border-l-4 border-l-blue-600">
                     <p className="text-3xl font-black text-blue-700">{supportReport.avgResolutionTime || 0}<span className="text-sm font-normal text-blue-500"> min</span></p>
                     <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mt-1">Avg Resolution Time</p>
                   </div>
-                  <div className="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center">
+                  <div className="border border-amber-200 rounded-lg p-4 text-center bg-white shadow-sm border-l-4 border-l-amber-600">
                     <p className="text-3xl font-black text-amber-700">{supportReport.openTickets || 0}</p>
                     <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider mt-1">Open Tickets</p>
                   </div>
@@ -2419,16 +2422,16 @@ const AdminDashboard = ({ activeTab }) => {
 
               <div className="glass-panel p-5 rounded-xl flex flex-col gap-3">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Engineer Leaderboard</h4>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                   {(supportReport.engineerPerformance || []).sort((a,b) => b.resolvedCount - a.resolvedCount).map((eng, i) => (
-                    <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0">
+                    <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-0 last:pb-0">
                       <div className="flex items-center gap-2">
                         <span className={`w-5 h-5 rounded-full text-center leading-5 text-[9px] font-black ${
                           i === 0 ? 'bg-amber-400 text-white' : i === 1 ? 'bg-slate-300 text-slate-700' : 'bg-slate-100 text-slate-600'
                         }`}>{i + 1}</span>
                         <span className="font-semibold text-slate-700">{eng.name}</span>
                       </div>
-                      <div className="text-right">
+                      <div className="text-right text-[10px]">
                         <span className="font-black text-emerald-600">{eng.resolvedCount}</span>
                         <span className="text-slate-400"> / {eng.assignedCount}</span>
                       </div>
@@ -2445,54 +2448,56 @@ const AdminDashboard = ({ activeTab }) => {
             <div className="flex flex-col gap-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
-                  { label: 'Total Billed', value: businessReport.totalBilled || 0, color: 'bg-slate-700', icon: '📋' },
-                  { label: 'Total Collected', value: businessReport.totalCollected || 0, color: 'bg-emerald-600', icon: '✅' },
-                  { label: 'Total Pending', value: businessReport.totalPending || 0, color: 'bg-amber-600', icon: '⚠️' },
+                  { label: 'Total Billed', value: businessReport.totalBilled || 0, borderColor: 'border-slate-500', icon: '📋' },
+                  { label: 'Total Collected', value: businessReport.totalCollected || 0, borderColor: 'border-emerald-600', icon: '✅' },
+                  { label: 'Total Pending', value: businessReport.totalPending || 0, borderColor: 'border-amber-600', icon: '⚠️' },
                 ].map((s, i) => (
-                  <div key={i} className={`${s.color} text-white rounded-xl p-5 flex items-center justify-between`}>
+                  <div key={i} className={`glass-panel p-5 flex items-center justify-between border-l-4 ${s.borderColor} rounded-lg bg-white shadow-sm`}>
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">{s.label}</p>
-                      <p className="text-2xl font-black mt-1">₹{Number(s.value).toLocaleString('en-IN')}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{s.label}</p>
+                      <p className="text-xl font-black mt-2 text-slate-900 leading-none">₹{Number(s.value).toLocaleString('en-IN')}</p>
                     </div>
-                    <span className="text-3xl opacity-50">{s.icon}</span>
+                    <span className="text-2xl opacity-85">{s.icon}</span>
                   </div>
                 ))}
               </div>
 
               <div className="glass-panel p-5 rounded-xl">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-4">Monthly Revenue Trend</h4>
-                <div className="flex items-end gap-2 h-28 border-b border-slate-200">
+                <div className="flex items-end gap-3 h-28 border-b border-slate-200 mt-2">
                   {(businessReport.monthlyRevenue || []).map((m, i) => {
                     const maxRev = Math.max(...(businessReport.monthlyRevenue || []).map(r => r.revenue), 1);
                     const h = Math.round((m.revenue / maxRev) * 100);
                     return (
-                      <div key={i} className="flex flex-col items-center gap-1 flex-1">
+                      <div key={i} className="flex flex-col items-center gap-1.5 flex-1">
                         <span className="text-[9px] font-bold text-emerald-700">₹{(m.revenue/1000).toFixed(0)}k</span>
-                        <div className="w-full bg-gradient-to-t from-emerald-600 to-teal-400 rounded-t" style={{ height: `${h}%`, minHeight: '4px' }} />
+                        <div className="w-full bg-emerald-600 rounded-t" style={{ height: `${h}%`, minHeight: '4px' }} />
                       </div>
                     );
                   })}
                   {(businessReport.monthlyRevenue || []).length === 0 && <p className="text-slate-400 text-xs">No recent revenue data.</p>}
                 </div>
-                <div className="flex gap-2 mt-1">
+                <div className="flex gap-2 mt-1.5">
                   {(businessReport.monthlyRevenue || []).map((m, i) => (
-                    <span key={i} className="flex-1 text-center text-[8px] text-slate-400">{m.month}</span>
+                    <span key={i} className="flex-1 text-center text-[8px] font-bold text-slate-400">{m.month}</span>
                   ))}
                 </div>
               </div>
 
               <div className="glass-panel p-5 rounded-xl">
                 <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-4">Fee Collection Status Breakdown</h4>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3.5">
                   {(businessReport.paymentStatusBreakdown || []).map((ps, i) => {
                     const maxC = Math.max(...(businessReport.paymentStatusBreakdown || []).map(p => p.count), 1);
-                    const colors = { 'Paid': 'from-emerald-500 to-green-600', 'Partially Paid': 'from-amber-400 to-orange-500', 'Pending': 'from-slate-400 to-slate-500', 'Refunded': 'from-blue-400 to-indigo-500' };
+                    const colors = { 'Paid': 'bg-emerald-600', 'Partially Paid': 'bg-amber-600', 'Pending': 'bg-slate-400', 'Refunded': 'bg-blue-600' };
                     return (
-                      <div key={i} className="flex items-center gap-3">
-                        <span className="w-24 text-[10px] font-semibold text-slate-600 shrink-0">{ps.status}</span>
-                        <div className="flex-1 bg-slate-100 h-5 rounded-md overflow-hidden relative">
-                          <div className={`h-full rounded-md bg-gradient-to-r ${colors[ps.status] || 'from-slate-400 to-slate-500'}`} style={{ width: `${Math.round((ps.count / maxC) * 100)}%` }} />
-                          <span className="absolute inset-0 flex items-center px-2 text-[9px] font-bold text-white drop-shadow">{ps.count} students · ₹{ps.totalAmount.toLocaleString('en-IN')}</span>
+                      <div key={i} className="flex flex-col gap-1.5">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-655">
+                          <span>{ps.status}</span>
+                          <span>{ps.count} students · ₹{ps.totalAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${colors[ps.status] || 'bg-slate-500'}`} style={{ width: `${Math.round((ps.count / maxC) * 100)}%` }} />
                         </div>
                       </div>
                     );

@@ -5,7 +5,7 @@ import {
   Mail, ClipboardList, LogOut, BookOpen, BarChart3
 } from 'lucide-react';
 
-const Sidebar = ({ activeTab, setActiveTab }) => {
+const Sidebar = ({ activeTab, setActiveTab, isOpen, setIsOpen }) => {
   const { user, logout } = useAuth();
 
   if (!user) return null;
@@ -49,17 +49,30 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
   const tabs = getTabsForRole();
 
   return (
-    <aside className="w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex flex-col justify-between select-none">
-      <div className="flex flex-col gap-6 p-6">
+    <aside className={`w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex flex-col justify-between select-none fixed inset-y-0 left-0 z-40 transition-transform duration-300 md:relative md:translate-x-0 ${
+      isOpen ? 'translate-x-0' : '-translate-x-full'
+    }`}>
+      <div className="flex flex-col gap-6 p-6 overflow-y-auto flex-1">
         {/* Brand header */}
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-            <BookOpen size={16} className="text-white" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+              <BookOpen size={16} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-md font-bold tracking-tight text-white font-display">EdMentor CRM</h1>
+              <p className="text-[9px] text-slate-500 font-bold tracking-wider uppercase -mt-0.5">Workspace</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-md font-bold tracking-tight text-white font-display">EdMentor CRM</h1>
-            <p className="text-[9px] text-slate-500 font-bold tracking-wider uppercase -mt-0.5">Workspace</p>
-          </div>
+          {/* Close button inside mobile menu */}
+          <button 
+            onClick={() => setIsOpen(false)}
+            className="md:hidden p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
 
         {/* Tab list */}
@@ -70,7 +83,10 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setIsOpen(false);
+                }}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-150 text-left cursor-pointer ${
                   isActive
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/10'

@@ -1,34 +1,82 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-serif: "Inter", sans-serif;
+  --font-display: "Inter", sans-serif;
+  --font-mono: "Inter", sans-serif;
+
+  /* Warm Analog Office Palette overrides */
+  --color-slate-50: #fbf9f4; /* Manila paper page background */
+  --color-slate-100: #f4edd9; /* Warm manila folder */
+  --color-slate-200: #e5dac0; /* Aged page borders */
+  --color-slate-300: #d0c2a4;
+  --color-slate-400: #8c7e73; /* Pencil gray */
+  --color-slate-500: #73655b; /* Sepia secondary */
+  --color-slate-700: #594d43;
+  --color-slate-800: #332a24; /* Iron dark ink */
+  --color-slate-900: #221b17; /* Leather black */
+
+  --color-blue-50: #eff4f8;
+  --color-blue-100: #dbe7f1;
+  --color-blue-500: #2a557a;
+  --color-blue-600: #1d3e5c; /* Prussian Blue Ink */
+  --color-blue-700: #132a3f;
+
+  --color-emerald-50: #f0f5f1;
+  --color-emerald-100: #ddeadd;
+  --color-emerald-500: #306032;
+  --color-emerald-600: #214323; /* Antique ledger green */
+  --color-emerald-700: #142a16;
+
+  --color-amber-50: #fcf8f0;
+  --color-amber-100: #f6ebd5;
+  --color-amber-500: #b57622;
+  --color-amber-600: #99621b; /* Shellac gold */
+  --color-amber-700: #704610;
+
+  --color-rose-50: #fcf4f4;
+  --color-rose-100: #f6dcd9;
+  --color-rose-500: #a82d2d;
+  --color-rose-600: #8a2020; /* Dried wax seal red */
+  --color-rose-700: #671414;
+
+  --color-indigo-50: #ebebeb;
+  --color-indigo-100: #dbdbdb;
+  --color-indigo-600: #525252;
+  --color-indigo-700: #303030;
+}
+
 :root {
   --primary-font: 'Inter', sans-serif;
-  --display-font: 'Outfit', sans-serif;
-  --serif-font: 'Playfair Display', serif;
+  --display-font: 'Inter', sans-serif;
+  --serif-font: 'Inter', sans-serif;
 
-  /* Premium Dashboard Slate Theme */
-  --bg-primary: #f8fafc;
-  --bg-secondary: #ffffff;
-  --bg-darker: #0f172a;
+  --bg-primary: var(--color-slate-50);
+  --bg-secondary: #fdfdfc;
+  --bg-darker: var(--color-slate-900);
   
-  --text-primary: #1e293b;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: var(--color-slate-800);
+  --text-secondary: var(--color-slate-700);
+  --text-muted: var(--color-slate-500);
   
-  --accent-blue: #2563eb;
-  --accent-blue-hover: #1d4ed8;
-  --accent-purple: #7c3aed;
-  --accent-green: #10b981;
-  --accent-orange: #f59e0b;
-  --accent-red: #ef4444;
+  --accent-blue: var(--color-blue-600);
+  --accent-blue-hover: var(--color-blue-700);
+  --accent-purple: #423047;
+  --accent-green: var(--color-emerald-600);
+  --accent-orange: var(--color-amber-600);
+  --accent-red: var(--color-rose-600);
 
-  --border-color: #e2e8f0;
+  --border-color: var(--color-slate-200);
 }
 
 body {
   font-family: var(--primary-font);
   background-color: var(--bg-primary);
+  /* Very subtle paper noise texture overlay */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E");
   color: var(--text-primary);
   margin: 0;
   padding: 0;
@@ -38,83 +86,210 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--display-font);
   color: var(--bg-darker);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-/* Custom Scrollbars */
+/* Scrollbars matching ledger binders */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--color-slate-100);
+  border-left: 1px solid var(--border-color);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-slate-300);
+  border: 2px solid var(--color-slate-100);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-slate-400);
 }
 
-/* Glassmorphism panel styling */
+/* Elegant Cards */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+  background: var(--bg-secondary) !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--border-color) !important;
+  border-bottom: 2.5px solid var(--color-slate-300) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02) !important;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.glass-panel:hover {
+  box-shadow: 0 6px 12px -2px rgba(45, 38, 33, 0.04), 0 3px 6px -2px rgba(45, 38, 33, 0.03) !important;
 }
 
-/* Form controls styling */
-.form-input {
+/* Form inputs style */
+.form-input, .form-select {
   width: 100%;
   padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  transition: all 0.2s;
+  font-family: var(--primary-font) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px !important;
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  transition: all 0.15s;
 }
-.form-input:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-.form-select {
-  width: 100%;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.form-select:focus {
-  outline: none;
-  border-color: var(--accent-blue);
+.form-input:focus, .form-select:focus {
+  outline: none !important;
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 3px rgba(29, 62, 92, 0.08) !important;
 }
 
-.btn-primary {
-  background-color: var(--accent-blue);
-  color: #fff;
-  font-weight: 500;
+/* Mechanical Push Buttons */
+.btn-primary, button.btn-primary {
+  background-color: var(--accent-blue) !important;
+  color: #fff !important;
+  font-family: var(--primary-font) !important;
+  font-weight: 600 !important;
   padding: 0.625rem 1.25rem;
-  border-radius: 0.5rem;
-  transition: all 0.2s;
-  cursor: pointer;
+  border-radius: 6px !important;
+  border: 1px solid #132a3f !important;
+  border-bottom: 3px solid #0b1824 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.08s ease !important;
+  cursor: pointer !important;
 }
-.btn-primary:hover {
-  background-color: var(--accent-blue-hover);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+.btn-primary:hover, button.btn-primary:hover {
+  background-color: var(--accent-blue-hover) !important;
+  transform: translateY(0.5px) !important;
+  border-bottom-width: 2.5px !important;
+}
+.btn-primary:active, button.btn-primary:active {
+  transform: translateY(2px) !important;
+  border-bottom-width: 1px !important;
+  box-shadow: none !important;
 }
 
-/* Drag and Drop Hover Effect */
-.kanban-column-active {
-  background-color: rgba(37, 99, 235, 0.03);
-  border-style: dashed;
+/* Ledger tables styling - highly readable and basic */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--bg-secondary) !important;
+}
+thead tr {
+  background-color: var(--color-slate-100) !important;
+  border-bottom: 2px solid var(--border-color) !important;
+}
+tr {
+  border-bottom: 1px solid var(--border-color) !important;
+}
+tr:hover {
+  background-color: var(--color-amber-50) !important;
+}
+th {
+  font-family: var(--display-font) !important;
+  font-weight: 700 !important;
+  color: var(--bg-darker) !important;
+  padding: 0.75rem 1rem !important;
+  text-align: left;
+}
+td {
+  color: var(--text-secondary) !important;
+  padding: 0.75rem 1rem !important;
+}
+
+/* Compact clean icon wrappers inside metric cards */
+.glass-panel .w-12.h-12 {
+  background-color: var(--color-slate-100) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 8px !important;
+  color: var(--accent-blue) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+}
+.glass-panel .w-12.h-12 svg {
+  transform: none !important;
+}
+
+/* Kanban column files dividers */
+.w-72.bg-slate-100 {
+  background-color: var(--color-slate-100) !important;
+  border: 1px solid var(--border-color) !important;
+  border-bottom: 2px solid var(--color-slate-300) !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+.w-72.bg-slate-100 .bg-white {
+  background-color: var(--bg-secondary) !important;
+  border: 1px solid var(--border-color) !important;
+  border-bottom: 2px solid var(--color-slate-300) !important;
+  border-radius: 6px !important;
+  transform: none !important;
+}
+
+/* Custom styled charts */
+div.h-28 > div > div[style*="height"] {
+  background-color: var(--accent-blue) !important;
+  border: none !important;
+  border-radius: 4px 4px 0 0 !important;
+}
+
+div.bg-slate-100 > div[style*="width"] {
+  background-color: var(--accent-blue) !important; /* Default fallback */
+  border: none !important;
+  border-radius: 9999px !important;
+}
+
+/* Specific theme progress fills matching the context colors */
+div.bg-slate-100 > div[style*="width"].bg-rose-600,
+div.bg-slate-100 > div[style*="width"].bg-red-650 {
+  background-color: var(--accent-red) !important;
+}
+
+div.bg-slate-100 > div[style*="width"].bg-emerald-600 {
+  background-color: var(--accent-green) !important;
+}
+
+div.bg-slate-100 > div[style*="width"].bg-blue-600 {
+  background-color: var(--accent-blue) !important;
+}
+
+/* Override header background */
+header {
+  background-color: var(--bg-secondary) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+/* Override sidebar borders */
+aside {
+  background-color: var(--bg-darker) !important;
+  border-right: 1px solid #1a1411 !important;
+  color: #ebe3cb !important;
+}
+aside * {
+  border-color: #3b322a !important;
+}
+aside button:not(.bg-blue-600), aside a {
+  color: #c0b298 !important;
+}
+aside button:not(.bg-blue-600):hover, aside a:hover {
+  background-color: #312822 !important;
+  color: #fff !important;
+}
+/* Active menu item tab override */
+aside button.bg-blue-600 {
+  background-color: #8c5d40 !important; /* Terracotta leather tab */
+  color: #fff !important;
+  border: 1px solid #754c33 !important;
+  border-bottom-width: 2px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Active tab button for submenus */
+.border-b-2.border-blue-600 {
+  border-color: var(--accent-blue) !important;
+  color: var(--accent-blue) !important;
 }
 
 /* Print Styles for Invoice Generator */
@@ -126,12 +301,10 @@ h1, h2, h3, h4, h5, h6 {
     print-color-adjust: exact !important;
   }
   
-  /* Hide the rest of the application layout, sidebar, headers, scrollbars, etc. */
   body * {
     visibility: hidden;
   }
   
-  /* Make sure the invoice print area is visible and spans full-width at top-left */
   #invoice-print-area,
   #invoice-print-area * {
     visibility: visible;
@@ -152,9 +325,7 @@ h1, h2, h3, h4, h5, h6 {
     z-index: 999999 !important;
   }
 
-  /* Specific elements in modal toolbar or other wrappers that shouldn't print */
   .no-print {
     display: none !important;
   }
 }
-
