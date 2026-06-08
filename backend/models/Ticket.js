@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const ticketSchema = new mongoose.Schema({
   ticketId: {
@@ -16,7 +17,7 @@ const ticketSchema = new mongoose.Schema({
   },
   issueType: {
     type: String,
-    enum: ['Technical', 'Academic', 'Finance', 'Certification', 'General'],
+    enum: ['Technical', 'Academic', 'Finance', 'Certification', 'General', 'LMS Access', 'Syllabus/Content'],
     default: 'General',
     required: true
   },
@@ -51,6 +52,10 @@ const ticketSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+ticketSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'TICKETS' });
 });
 
 const Ticket = mongoose.model('Ticket', ticketSchema);

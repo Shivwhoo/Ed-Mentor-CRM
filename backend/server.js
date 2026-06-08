@@ -15,6 +15,7 @@ import commsRoutes from './routes/commsRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import integrationRoutes from './routes/integrationRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import realtimeRoutes from './routes/realtimeRoutes.js';
 
 import { FollowUp, Lead, Notification } from './models/index.js';
 dotenv.config();
@@ -45,6 +46,7 @@ app.use('/api/comms', commsRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/integration', integrationRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/realtime', realtimeRoutes);
 
 // Root Endpoint
 app.get('/', (req, res) => {

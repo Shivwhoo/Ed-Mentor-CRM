@@ -5,7 +5,7 @@ import {
   LifeBuoy, Calendar, Clock, BarChart3, AlertTriangle, CheckCircle2, Info, PlusCircle
 } from 'lucide-react';
 
-const SupportDashboard = ({ activeTab }) => {
+const SupportDashboard = ({ activeTab, realtimeTrigger }) => {
   const { user } = useAuth();
   const { addToast } = useToast();
 
@@ -51,7 +51,7 @@ const SupportDashboard = ({ activeTab }) => {
     } catch (err) {
       console.error('Error loading support data:', err);
     }
-  }, [user]);
+  }, [user, realtimeTrigger]);
 
   useEffect(() => {
     loadSupportData();

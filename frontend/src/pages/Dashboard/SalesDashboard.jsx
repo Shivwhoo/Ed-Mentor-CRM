@@ -6,7 +6,7 @@ import {
   AlertCircle, DollarSign, TrendingUp, HelpCircle
 } from 'lucide-react';
 
-const SalesDashboard = ({ activeTab }) => {
+const SalesDashboard = ({ activeTab, realtimeTrigger }) => {
   const { user } = useAuth();
   const { addToast } = useToast();
 
@@ -98,7 +98,7 @@ const SalesDashboard = ({ activeTab }) => {
     } catch (err) {
       console.error('Error loading sales data:', err);
     }
-  }, [user]);
+  }, [user, realtimeTrigger]);
 
   useEffect(() => {
     loadSalesData();

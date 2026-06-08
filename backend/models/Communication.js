@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const communicationSchema = new mongoose.Schema({
   senderId: {
@@ -46,6 +47,10 @@ const communicationSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+communicationSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'COMMS' });
 });
 
 const Communication = mongoose.model('Communication', communicationSchema);

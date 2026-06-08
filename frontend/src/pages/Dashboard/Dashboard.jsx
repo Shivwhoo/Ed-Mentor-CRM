@@ -23,6 +23,35 @@ const Dashboard = () => {
     return 'dashboard';
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [realtimeTrigger, setRealtimeTrigger] = useState(0);
+
+  // Setup EventSource for real-time updates
+  useEffect(() => {
+    if (!user || !user.token) return;
+
+    // Use SSE to stream updates from the backend
+    const eventSource = new EventSource(`/api/realtime?token=${encodeURIComponent(user.token)}`);
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data && data.type !== 'CONNECTED') {
+          // Increment trigger to signal all active tabs to reload data
+          setRealtimeTrigger(prev => prev + 1);
+        }
+      } catch (err) {
+        console.error('Failed to parse SSE event:', err);
+      }
+    };
+
+    eventSource.onerror = (err) => {
+      console.warn('Real-time connection lost. Reconnecting automatically...', err);
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [user]);
 
   // Sync state to URL hash
   useEffect(() => {
@@ -58,11 +87,11 @@ const Dashboard = () => {
   const renderDashboardContent = () => {
     switch (user.role) {
       case 'admin':
-        return <AdminDashboard activeTab={activeTab} />;
+        return <AdminDashboard activeTab={activeTab} realtimeTrigger={realtimeTrigger} />;
       case 'sales':
-        return <SalesDashboard activeTab={activeTab} />;
+        return <SalesDashboard activeTab={activeTab} realtimeTrigger={realtimeTrigger} />;
       case 'support':
-        return <SupportDashboard activeTab={activeTab} />;
+        return <SupportDashboard activeTab={activeTab} realtimeTrigger={realtimeTrigger} />;
       default:
         return (
           <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500 font-medium">
@@ -93,7 +122,11 @@ const Dashboard = () => {
       {/* Main Area */}
       <div className="flex-1 flex flex-col overflow-hidden w-full">
         {/* Header */}
-        <Header activeTab={activeTab} toggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+        <Header 
+          activeTab={activeTab} 
+          toggleSidebar={() => setSidebarOpen(!sidebarOpen)} 
+          realtimeTrigger={realtimeTrigger}
+        />
 
         {/* Dynamic scrollable body */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8">

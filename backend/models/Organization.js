@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const organizationSchema = new mongoose.Schema({
   name: {
@@ -52,6 +53,10 @@ const organizationSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+organizationSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'B2B' });
 });
 
 const Organization = mongoose.model('Organization', organizationSchema);

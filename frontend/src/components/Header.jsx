@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Bell, CheckSquare, ShieldAlert, Info } from 'lucide-react';
 
-const Header = ({ activeTab, toggleSidebar }) => {
+const Header = ({ activeTab, toggleSidebar, realtimeTrigger }) => {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -26,7 +26,7 @@ const Header = ({ activeTab, toggleSidebar }) => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 60000); // refresh every minute
     return () => clearInterval(interval);
-  }, [fetchNotifications]);
+  }, [fetchNotifications, realtimeTrigger]);
 
   const markAsRead = async (id) => {
     try {

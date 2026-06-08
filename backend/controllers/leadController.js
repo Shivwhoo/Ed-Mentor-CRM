@@ -1,4 +1,5 @@
 import { Lead, LeadTimeline, FollowUp, Customer, User, ActivityLog, Notification } from '../models/index.js';
+import { crmEmitter } from '../utils/emitter.js';
 
 // Get leads based on user role
 export const getLeads = async (req, res) => {
@@ -190,6 +191,8 @@ export const bulkAssignLeads = async (req, res) => {
       message: `You have been bulk-assigned ${leadIds.length} leads.`,
       type: 'Info'
     });
+
+    crmEmitter.emit('update', { type: 'LEADS' });
 
     res.status(200).json({ success: true, message: `Successfully reassigned ${leadIds.length} leads` });
   } catch (error) {

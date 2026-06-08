@@ -7,7 +7,7 @@ import {
   ChevronRight, Calendar, User, Eye, PlusCircle, LayoutGrid, ListFilter
 } from 'lucide-react';
 
-const AdminDashboard = ({ activeTab }) => {
+const AdminDashboard = ({ activeTab, realtimeTrigger }) => {
   const { user } = useAuth();
   const { addToast } = useToast();
 
@@ -196,7 +196,7 @@ const AdminDashboard = ({ activeTab }) => {
     } catch (err) {
       console.error('Error loading admin data:', err);
     }
-  }, [user, activeTab]);
+  }, [user, activeTab, realtimeTrigger]);
 
   useEffect(() => {
     loadAdminData();

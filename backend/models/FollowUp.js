@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const followUpSchema = new mongoose.Schema({
   leadId: {
@@ -29,6 +30,10 @@ const followUpSchema = new mongoose.Schema({
   timestamps: true,
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
+});
+
+followUpSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'LEADS' });
 });
 
 const FollowUp = mongoose.model('FollowUp', followUpSchema);

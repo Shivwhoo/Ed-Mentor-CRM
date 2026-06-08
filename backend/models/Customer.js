@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const customerSchema = new mongoose.Schema({
   leadId: {
@@ -84,6 +85,10 @@ const customerSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+customerSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'CUSTOMERS' });
 });
 
 const Customer = mongoose.model('Customer', customerSchema);

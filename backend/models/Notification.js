@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { crmEmitter } from '../utils/emitter.js';
 
 const notificationSchema = new mongoose.Schema({
   userId: {
@@ -29,6 +30,10 @@ const notificationSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+notificationSchema.post('save', function(doc) {
+  crmEmitter.emit('update', { type: 'NOTIFICATIONS' });
 });
 
 const Notification = mongoose.model('Notification', notificationSchema);
