@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/Sidebar';
 import Header from '../../components/Header';
@@ -6,10 +6,52 @@ import AdminDashboard from './AdminDashboard';
 import SalesDashboard from './SalesDashboard';
 import SupportDashboard from './SupportDashboard';
 
+const VALID_TABS = {
+  admin: ['dashboard', 'users', 'leads', 'pipeline', 'customers', 'tickets', 'b2b', 'comms', 'reports', 'activity'],
+  sales: ['dashboard', 'leads', 'pipeline', 'b2b', 'comms', 'reports'],
+  support: ['dashboard', 'tickets', 'reports']
+};
+
 const Dashboard = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    const role = user?.role;
+    if (hash && role && VALID_TABS[role]?.includes(hash)) {
+      return hash;
+    }
+    return 'dashboard';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Sync state to URL hash
+  useEffect(() => {
+    window.location.hash = activeTab;
+  }, [activeTab]);
+
+  // Sync hash change back to state (e.g. forward/back buttons)
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      const role = user?.role;
+      if (hash && role && VALID_TABS[role]?.includes(hash)) {
+        setActiveTab(hash);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [user]);
+
+  // Reset or initialize tab on user login / role change
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '');
+    const role = user?.role;
+    if (hash && role && VALID_TABS[role]?.includes(hash)) {
+      setActiveTab(hash);
+    } else {
+      setActiveTab('dashboard');
+    }
+  }, [user]);
 
   if (!user) return null;
 
